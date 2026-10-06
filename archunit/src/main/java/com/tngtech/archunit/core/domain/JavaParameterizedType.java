@@ -15,7 +15,9 @@
  */
 package com.tngtech.archunit.core.domain;
 
+import java.lang.reflect.ParameterizedType;
 import java.util.List;
+import java.util.Optional;
 
 import com.tngtech.archunit.PublicAPI;
 
@@ -40,4 +42,34 @@ public interface JavaParameterizedType extends JavaType {
     default void traverseSignature(SignatureVisitor visitor) {
         SignatureTraversal.from(visitor).visitParameterizedType(this);
     }
+
+    /**
+     * Returns the enclosing type of this type, if its erasure is a member class,
+     * otherwise {@link Optional#empty()}.<br><br>
+     * Take for example
+     * <pre><code>
+     * class OuterClass<T> {
+     *     class InnerClass {
+     *     }
+     *     static class StaticClass<S> {
+     *     }
+     *
+     *     OuterClass<String>.InnerClass field1;
+     *     StaticClass<String> field2;
+     *     List<String> field3;
+     * }
+     * </code></pre>
+     * Then <ul>
+     *     <li>{@code field1.getType().}{@link #getEnclosingType()} would return {@code Optional.of(OuterClass<String>)}</li>
+     *     <li>{@code field2.getType().}{@link #getEnclosingType()} would return {@code Optional.of(OuterClass)}</li>
+     *     <li>{@code field3.getType().}{@link #getEnclosingType()} would return {@link Optional#empty()}</li>
+     * </ul>
+     *
+     * Note that nested non-member classes ( = local and anonymous classes) never have an enclosing type,
+     * because they can't be written as {@code Outer.Inner} even though {@link JavaClass#getEnclosingClass()} returns a class for them.
+     *
+     * @see ParameterizedType#getOwnerType()
+     */
+    @PublicAPI(usage = ACCESS)
+    Optional<JavaType> getEnclosingType();
 }

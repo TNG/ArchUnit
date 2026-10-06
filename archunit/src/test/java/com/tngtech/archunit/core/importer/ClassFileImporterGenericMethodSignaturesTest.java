@@ -4,6 +4,9 @@ import java.io.Closeable;
 import java.io.File;
 import java.io.Serializable;
 import java.lang.ref.Reference;
+import java.lang.reflect.Executable;
+import java.lang.reflect.Type;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,6 +17,7 @@ import com.google.common.collect.FluentIterable;
 import com.tngtech.archunit.ArchConfiguration;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
+import com.tngtech.archunit.core.domain.JavaConstructor;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -580,16 +584,31 @@ public class ClassFileImporterGenericMethodSignaturesTest {
 
     @ParameterizedTest
     @MethodSource
-    void imports_inner_class_as_type_variable_bound(JavaCodeUnit codeUnit) throws ClassNotFoundException {
+    void imports_inner_class_as_type_variable_bound(JavaCodeUnit codeUnit) throws Exception {
         Class<?> expectedInnerClass = Class.forName(codeUnit.getOwner().getName() + "$SomeInner");
-        Class<?> expectedMoreInnerClass = Class.forName(codeUnit.getOwner().getName() + "$SomeInner$EvenMoreInner");
+        // the bound of U is a deeply nested parameterized type, so we compare the whole structure against the Reflection API instead of spelling it out
+        Type[] expectedBoundsOfU = Arrays.stream(reflectedCodeUnitOf(codeUnit).getTypeParameters())
+                .filter(typeVariable -> typeVariable.getName().equals("U"))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No type variable with name 'U'"))
+                .getBounds();
 
         assertThatCodeUnit(codeUnit).hasTypeParameters("T", "U")
                 .hasTypeParameter("T")
                 .withBoundsMatching(
                         parameterizedType(expectedInnerClass).withTypeArguments(String.class))
                 .hasTypeParameter("U")
-                .withBoundsMatching(expectedMoreInnerClass);
+                .withBoundsMatching(expectedBoundsOfU);
+    }
+
+    private static Executable reflectedCodeUnitOf(JavaCodeUnit codeUnit) throws Exception {
+        Class<?> owner = Class.forName(codeUnit.getOwner().getName());
+        return codeUnit instanceof JavaConstructor
+                ? getOnlyElement(Arrays.asList(owner.getDeclaredConstructors()))
+                : Arrays.stream(owner.getDeclaredMethods())
+                .filter(method -> method.getName().equals(codeUnit.getName()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No method with name '" + codeUnit.getName() + "'"));
     }
 
     static Stream<JavaCodeUnit> creates_new_stub_type_variables_for_type_variables_of_enclosing_classes_that_are_out_of_context() {

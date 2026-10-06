@@ -4,6 +4,9 @@ import java.io.Closeable;
 import java.io.File;
 import java.io.Serializable;
 import java.lang.ref.Reference;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -345,12 +348,15 @@ public class ClassFileImporterGenericClassesTest {
 
         JavaClass javaClass = importClassWithOnlyGenericTypeResolution(ClassWithTypeParameterBoundByInnerClass.class);
 
+        // the bound of U is a deeply nested parameterized type, so we compare the whole structure against the Reflection API instead of spelling it out
+        Type[] expectedBoundsOfU = getOnlyTypeVariableWithName("U", ClassWithTypeParameterBoundByInnerClass.class.getTypeParameters()).getBounds();
+
         assertThatType(javaClass).hasTypeParameters("T", "U")
                 .hasTypeParameter("T")
                 .withBoundsMatching(
                         parameterizedType(ClassWithTypeParameterBoundByInnerClass.SomeInner.class).withTypeArguments(String.class))
                 .hasTypeParameter("U")
-                .withBoundsMatching(ClassWithTypeParameterBoundByInnerClass.SomeInner.EvenMoreInner.class);
+                .withBoundsMatching(expectedBoundsOfU);
     }
 
     @Test
@@ -653,5 +659,12 @@ public class ClassFileImporterGenericClassesTest {
 
     @SuppressWarnings("unused")
     public interface InterfaceParameterWithSingleTypeParameter<T> {
+    }
+
+    private static TypeVariable<?> getOnlyTypeVariableWithName(String name, TypeVariable<?>[] typeParameters) {
+        return Arrays.stream(typeParameters)
+                .filter(typeVariable -> typeVariable.getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No type variable with name '" + name + "'"));
     }
 }
