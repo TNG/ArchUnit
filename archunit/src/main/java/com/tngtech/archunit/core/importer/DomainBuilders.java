@@ -730,7 +730,9 @@ public final class DomainBuilders {
             for (JavaTypeParameterBuilder<OWNER> builder : typeParameterBuilders) {
                 typeArgumentsToBuilders.put(builder.build(owner, ImportedClasses), builder);
             }
-            Set<JavaTypeVariable<?>> allGenericParametersInContext = union(typeParametersFromEnclosingContextOf(owner), typeArgumentsToBuilders.keySet());
+            // Own type parameters must come first so that they shadow same-named parameters of enclosing declarations.
+            // Name lookup returns the first match, so this selects the innermost type variable.
+            Set<JavaTypeVariable<?>> allGenericParametersInContext = union(typeArgumentsToBuilders.keySet(), typeParametersFromEnclosingContextOf(owner));
             for (Map.Entry<JavaTypeVariable<OWNER>, JavaTypeParameterBuilder<OWNER>> typeParameterToBuilder : typeArgumentsToBuilders.entrySet()) {
                 List<JavaType> upperBounds = typeParameterToBuilder.getValue().getUpperBounds(allGenericParametersInContext);
                 completeTypeVariable(typeParameterToBuilder.getKey(), upperBounds);
@@ -785,7 +787,8 @@ public final class DomainBuilders {
         while (javaClass.getEnclosingClass().isPresent()) {
             if (javaClass.getEnclosingCodeUnit().isPresent()) {
                 // Note that there can't be a case where we could have an enclosing code unit without an enclosing class,
-                // since by definition the class where the enclosing code unit is declared in is an enclosing class
+                // since by definition the class where the enclosing code unit is declared in is an enclosing class.
+                // Code unit type parameters shadow those of the enclosing class, so they must be added first.
                 result.addAll(javaClass.getEnclosingCodeUnit().get().getTypeParameters());
             }
             result.addAll(javaClass.getEnclosingClass().get().getTypeParameters());
