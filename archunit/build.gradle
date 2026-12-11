@@ -57,6 +57,11 @@ archUnitTest {
     providesTestJar = true
 }
 
+test {
+    // fixtures for GeneralCodingRules.TEST_CLASSES_SHOULD_HAVE_TEST_METHODS, not real tests
+    exclude 'com/tngtech/archunit/library/testclasses/junittests/**'
+}
+
 def jdk9MainDirs = ['src/jdk9main/java']
 def jdk9TestDirs = ['src/jdk9test/java']
 def jdk16TestDirs = ['src/jdk16test/java']
