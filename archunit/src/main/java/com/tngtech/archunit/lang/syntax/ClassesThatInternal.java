@@ -313,6 +313,36 @@ public final class ClassesThatInternal<CONJUNCTION> implements ClassesThat<CONJU
     }
 
     @Override
+    public CONJUNCTION areAbstract() {
+        return givenWith(SyntaxPredicates.areAbstract());
+    }
+
+    @Override
+    public CONJUNCTION areNotAbstract() {
+        return givenWith(SyntaxPredicates.areNotAbstract());
+    }
+
+    @Override
+    public CONJUNCTION areStatic() {
+        return givenWith(SyntaxPredicates.areStatic());
+    }
+
+    @Override
+    public CONJUNCTION areNotStatic() {
+        return givenWith(SyntaxPredicates.areNotStatic());
+    }
+
+    @Override
+    public CONJUNCTION areFinal() {
+        return givenWith(SyntaxPredicates.areFinal());
+    }
+
+    @Override
+    public CONJUNCTION areNotFinal() {
+        return givenWith(SyntaxPredicates.areNotFinal());
+    }
+
+    @Override
     public CONJUNCTION areTopLevelClasses() {
         return givenWith(are(TOP_LEVEL_CLASSES));
     }

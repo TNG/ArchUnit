@@ -50,9 +50,12 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.type;
 import static com.tngtech.archunit.core.domain.JavaClassTest.expectInvalidSyntaxUsageForClassInsteadOfInterface;
 import static com.tngtech.archunit.core.domain.JavaConstructor.CONSTRUCTOR_NAME;
 import static com.tngtech.archunit.core.domain.JavaMember.Predicates.declaredIn;
+import static com.tngtech.archunit.core.domain.JavaModifier.ABSTRACT;
+import static com.tngtech.archunit.core.domain.JavaModifier.FINAL;
 import static com.tngtech.archunit.core.domain.JavaModifier.PRIVATE;
 import static com.tngtech.archunit.core.domain.JavaModifier.PROTECTED;
 import static com.tngtech.archunit.core.domain.JavaModifier.PUBLIC;
+import static com.tngtech.archunit.core.domain.JavaModifier.STATIC;
 import static com.tngtech.archunit.core.domain.TestUtils.importClasses;
 import static com.tngtech.archunit.core.domain.TestUtils.importHierarchies;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotatedTest.expectInvalidSyntaxUsageForRetentionSource;
@@ -1280,6 +1283,33 @@ public class ClassesShouldTest {
                         quote(violated.getName()),
                         locationPattern(violated)))
                 .doesNotMatch(String.format(".*%s.* interface.*", quote(satisfied.getName())));
+    }
+
+    static Stream<Arguments> be_modifier_rules() {
+        return Stream.of(
+                arguments(classes().should().beAbstract(), "be abstract", ABSTRACT, AbstractList.class, ArrayList.class),
+                arguments(classes().should(ArchConditions.beAbstract()), "be abstract", ABSTRACT, AbstractList.class, ArrayList.class),
+                arguments(classes().should().notBeAbstract(), "not be abstract", ABSTRACT, ArrayList.class, AbstractList.class),
+                arguments(classes().should(ArchConditions.notBeAbstract()), "not be abstract", ABSTRACT, ArrayList.class, AbstractList.class),
+                arguments(classes().should().beStatic(), "be static", STATIC, PrivateClass.class, ArrayList.class),
+                arguments(classes().should(ArchConditions.beStatic()), "be static", STATIC, PrivateClass.class, ArrayList.class),
+                arguments(classes().should().notBeStatic(), "not be static", STATIC, ArrayList.class, PrivateClass.class),
+                arguments(classes().should(ArchConditions.notBeStatic()), "not be static", STATIC, ArrayList.class, PrivateClass.class),
+                arguments(classes().should().beFinal(), "be final", FINAL, String.class, ArrayList.class),
+                arguments(classes().should(ArchConditions.beFinal()), "be final", FINAL, String.class, ArrayList.class),
+                arguments(classes().should().notBeFinal(), "not be final", FINAL, ArrayList.class, String.class),
+                arguments(classes().should(ArchConditions.notBeFinal()), "not be final", FINAL, ArrayList.class, String.class));
+    }
+
+    @ParameterizedTest
+    @MethodSource("be_modifier_rules")
+    void be_modifier(ArchRule rule, String expectedDescription, JavaModifier modifier, Class<?> satisfied, Class<?> violated) {
+        EvaluationResult result = rule.evaluate(importClasses(satisfied, violated));
+
+        assertThat(singleLineFailureReportOf(result))
+                .contains("classes should " + expectedDescription)
+                .containsPattern(String.format("Class <%s> .*modifier %s", quote(violated.getName()), modifier))
+                .doesNotMatch(String.format(".*<%s>.* modifier %s.*", quote(satisfied.getName()), modifier));
     }
 
     static Stream<Arguments> beEnums_rules() {

@@ -185,6 +185,16 @@ class MembersThatInternal<
         return givenWith(SyntaxPredicates.areNotFinal());
     }
 
+    // only applicable to (classes and) methods; therefore not exposed via MembersThat
+    public CONJUNCTION areAbstract() {
+        return givenWith(SyntaxPredicates.areAbstract());
+    }
+
+    // only applicable to (classes and) methods; therefore not exposed via MembersThat
+    public CONJUNCTION areNotAbstract() {
+        return givenWith(SyntaxPredicates.areNotAbstract());
+    }
+
     @Override
     public CONJUNCTION haveModifier(JavaModifier modifier) {
         return givenWith(SyntaxPredicates.haveModifier(modifier));

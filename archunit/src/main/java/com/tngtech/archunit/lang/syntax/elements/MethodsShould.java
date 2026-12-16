@@ -53,4 +53,22 @@ public interface MethodsShould<CONJUNCTION extends MethodsShouldConjunction> ext
      */
     @PublicAPI(usage = ACCESS)
     CONJUNCTION notBeFinal();
+
+    /**
+     * Asserts that methods are abstract.
+     * <br><br>
+     * Note that this includes interface methods without a body, i.e. all methods of an interface that are not {@code default}, {@code static} or {@code private}.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION beAbstract();
+
+    /**
+     * Asserts that methods are non-abstract.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION notBeAbstract();
 }
