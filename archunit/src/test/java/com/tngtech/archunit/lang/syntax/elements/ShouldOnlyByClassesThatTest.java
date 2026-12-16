@@ -807,6 +807,66 @@ public class ShouldOnlyByClassesThatTest {
 
     @ParameterizedTest
     @MethodSource("should_only_be_by_rule_starts")
+    void areAbstract_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyBeBy.areAbstract())
+                .on(ClassAccessingSimpleClass.class, SimpleClass.class, ClassBeingAccessedByInterface.class, InterfaceAccessingAClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingSimpleClass.class, SimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("should_only_be_by_rule_starts")
+    void areNotAbstract_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyBeBy.areNotAbstract())
+                .on(ClassAccessingSimpleClass.class, SimpleClass.class, ClassBeingAccessedByInterface.class, InterfaceAccessingAClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassBeingAccessedByInterface.class, InterfaceAccessingAClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("should_only_be_by_rule_starts")
+    void areStatic_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyBeBy.areStatic())
+                .on(ClassAccessingSimpleClass.class, SimpleClass.class, NonStaticInnerClassAccessingAClass.class, ClassBeingAccessedByNonStaticInnerClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(NonStaticInnerClassAccessingAClass.class, ClassBeingAccessedByNonStaticInnerClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("should_only_be_by_rule_starts")
+    void areNotStatic_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyBeBy.areNotStatic())
+                .on(ClassAccessingSimpleClass.class, SimpleClass.class, NonStaticInnerClassAccessingAClass.class, ClassBeingAccessedByNonStaticInnerClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingSimpleClass.class, SimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("should_only_be_by_rule_starts")
+    void areFinal_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyBeBy.areFinal())
+                .on(ClassAccessingSimpleClass.class, SimpleClass.class, FinalClassAccessingAClass.class, ClassBeingAccessedByFinalClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingSimpleClass.class, SimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("should_only_be_by_rule_starts")
+    void areNotFinal_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyBeBy.areNotFinal())
+                .on(ClassAccessingSimpleClass.class, SimpleClass.class, FinalClassAccessingAClass.class, ClassBeingAccessedByFinalClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(FinalClassAccessingAClass.class, ClassBeingAccessedByFinalClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("should_only_be_by_rule_starts")
     void areEnums_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {
         Set<JavaClass> classes = filterClassesAppearingInFailureReport(
                 classesShouldOnlyBeBy.areEnums())
@@ -1266,6 +1326,26 @@ public class ShouldOnlyByClassesThatTest {
     @Retention(RetentionPolicy.RUNTIME)
     @SomeAnnotation
     private @interface MetaAnnotatedAnnotation {
+    }
+
+    @SuppressWarnings({"unused", "InnerClassMayBeStatic"})
+    private class NonStaticInnerClassAccessingAClass {
+        void call() {
+            new ClassBeingAccessedByNonStaticInnerClass();
+        }
+    }
+
+    private static class ClassBeingAccessedByNonStaticInnerClass {
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FinalClassAccessingAClass {
+        void call() {
+            new ClassBeingAccessedByFinalClass();
+        }
+    }
+
+    private static class ClassBeingAccessedByFinalClass {
     }
 
     @SuppressWarnings("unused")

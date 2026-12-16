@@ -585,6 +585,36 @@ class ClassesShouldInternal extends ObjectsShouldInternal<JavaClass>
     }
 
     @Override
+    public ClassesShouldConjunction beAbstract() {
+        return addCondition(ArchConditions.beAbstract());
+    }
+
+    @Override
+    public ClassesShouldConjunction notBeAbstract() {
+        return addCondition(ArchConditions.notBeAbstract());
+    }
+
+    @Override
+    public ClassesShouldConjunction beStatic() {
+        return addCondition(ArchConditions.beStatic());
+    }
+
+    @Override
+    public ClassesShouldConjunction notBeStatic() {
+        return addCondition(ArchConditions.notBeStatic());
+    }
+
+    @Override
+    public ClassesShouldConjunction beFinal() {
+        return addCondition(ArchConditions.beFinal());
+    }
+
+    @Override
+    public ClassesShouldConjunction notBeFinal() {
+        return addCondition(ArchConditions.notBeFinal());
+    }
+
+    @Override
     public ClassesShouldConjunction beTopLevelClasses() {
         return addCondition(ArchConditions.beTopLevelClasses());
     }
