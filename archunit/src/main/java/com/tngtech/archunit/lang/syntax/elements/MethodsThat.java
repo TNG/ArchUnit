@@ -53,4 +53,22 @@ public interface MethodsThat<CONJUNCTION> extends CodeUnitsThat<CONJUNCTION> {
      */
     @PublicAPI(usage = ACCESS)
     CONJUNCTION areNotFinal();
+
+    /**
+     * Matches abstract methods.
+     * <br><br>
+     * Note that this includes interface methods without a body, i.e. all methods of an interface that are not {@code default}, {@code static} or {@code private}.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areAbstract();
+
+    /**
+     * Matches non-abstract methods.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areNotAbstract();
 }

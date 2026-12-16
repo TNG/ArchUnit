@@ -797,6 +797,72 @@ public class ShouldClassesThatTest {
 
     @ParameterizedTest
     @MethodSource("no_classes_should_that_rule_starts")
+    void areAbstract_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                noClassesShouldThatRuleStart.areAbstract())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingList.class, ClassAccessingCollection.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("no_classes_should_that_rule_starts")
+    void areNotAbstract_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                noClassesShouldThatRuleStart.areNotAbstract())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingString.class, ClassAccessingSimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("no_classes_should_that_rule_starts")
+    void areStatic_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                noClassesShouldThatRuleStart.areStatic())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingSimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("no_classes_should_that_rule_starts")
+    void areNotStatic_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                noClassesShouldThatRuleStart.areNotStatic())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingList.class, ClassAccessingString.class, ClassAccessingCollection.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("no_classes_should_that_rule_starts")
+    void areFinal_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                noClassesShouldThatRuleStart.areFinal())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingString.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("no_classes_should_that_rule_starts")
+    void areNotFinal_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                noClassesShouldThatRuleStart.areNotFinal())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingList.class, ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("no_classes_should_that_rule_starts")
     void areEnums_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {
         Set<JavaClass> classes = filterClassesAppearingInFailureReport(
                 noClassesShouldThatRuleStart.areEnums())
@@ -1620,6 +1686,72 @@ public class ShouldClassesThatTest {
                         ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
 
         assertThatTypes(classes).matchInAnyOrder(ClassAccessingList.class, ClassAccessingCollection.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("classes_should_only_that_rule_starts")
+    void only_areAbstract_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyThatRuleStart.areAbstract())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingString.class, ClassAccessingSimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("classes_should_only_that_rule_starts")
+    void only_areNotAbstract_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyThatRuleStart.areNotAbstract())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingList.class, ClassAccessingCollection.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("classes_should_only_that_rule_starts")
+    void only_areStatic_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyThatRuleStart.areStatic())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingList.class, ClassAccessingString.class, ClassAccessingCollection.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("classes_should_only_that_rule_starts")
+    void only_areNotStatic_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyThatRuleStart.areNotStatic())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingSimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("classes_should_only_that_rule_starts")
+    void only_areFinal_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyThatRuleStart.areFinal())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingList.class, ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("classes_should_only_that_rule_starts")
+    void only_areNotFinal_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyThatRuleStart) {
+        Set<JavaClass> classes = filterClassesAppearingInFailureReport(
+                classesShouldOnlyThatRuleStart.areNotFinal())
+                .on(ClassAccessingList.class, ClassAccessingString.class,
+                        ClassAccessingCollection.class, ClassAccessingSimpleClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ClassAccessingString.class);
     }
 
     static Stream<ArchRule> no_classes_should_predicate_rule_starts() {

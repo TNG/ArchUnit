@@ -27,6 +27,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleName;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameContaining;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameStartingWith;
+import static com.tngtech.archunit.core.domain.JavaModifier.ABSTRACT;
 import static com.tngtech.archunit.core.domain.JavaModifier.FINAL;
 import static com.tngtech.archunit.core.domain.JavaModifier.PRIVATE;
 import static com.tngtech.archunit.core.domain.JavaModifier.PROTECTED;
@@ -100,6 +101,14 @@ class SyntaxPredicates {
 
     static DescribedPredicate<HasModifiers> areNotFinal() {
         return not(modifier(FINAL)).as("are not final");
+    }
+
+    static DescribedPredicate<HasModifiers> areAbstract() {
+        return modifier(ABSTRACT).as("are abstract");
+    }
+
+    static DescribedPredicate<HasModifiers> areNotAbstract() {
+        return not(modifier(ABSTRACT)).as("are not abstract");
     }
 
     static DescribedPredicate<HasName> haveFullyQualifiedName(String name) {

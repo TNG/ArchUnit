@@ -189,6 +189,16 @@ abstract class AbstractMembersShouldInternal<MEMBER extends JavaMember, SELF ext
         return addCondition(ArchConditions.notBeFinal());
     }
 
+    // only applicable to (classes and) methods; therefore not exposed via MembersShould
+    public SELF beAbstract() {
+        return addCondition(ArchConditions.beAbstract());
+    }
+
+    // only applicable to (classes and) methods; therefore not exposed via MembersShould
+    public SELF notBeAbstract() {
+        return addCondition(ArchConditions.notBeAbstract());
+    }
+
     @Override
     public SELF haveModifier(JavaModifier modifier) {
         return addCondition(ArchConditions.haveModifier(modifier));
