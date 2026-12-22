@@ -94,11 +94,13 @@ public final class JavaPackage implements HasName, HasAnnotations<JavaPackage> {
     private final Map<String, JavaPackage> subpackages;
     private Optional<JavaPackage> parent = Optional.empty();
 
+    private static final DescribedPredicate<JavaClass> IS_PACKAGE_INFO = GET_SIMPLE_NAME.is(equalTo("package-info"));
+
     private JavaPackage(String name, Set<JavaClass> classes, Map<String, JavaPackage> subpackages) {
         this.name = checkNotNull(name);
         relativeName = name.substring(name.lastIndexOf(".") + 1);
-        this.classes = ImmutableSet.copyOf(classes);
-        this.packageInfo = tryGetClassWithSimpleName("package-info");
+        this.packageInfo = tryGetClassWithSimpleName(classes, "package-info");
+        this.classes = ImmutableSet.copyOf(classes.stream().filter(IS_PACKAGE_INFO.negate()).collect(toSet()));
         this.subpackages = ImmutableMap.copyOf(subpackages);
     }
 
@@ -300,7 +302,8 @@ public final class JavaPackage implements HasName, HasAnnotations<JavaPackage> {
     }
 
     /**
-     * @return all classes directly contained in this package, but not classes in the lower levels of the package tree (compare {@link #getClassesInPackageTree()})
+     * @return all classes directly contained in this package, but not classes in the lower levels of the package tree (compare {@link #getClassesInPackageTree()}).
+     *         The compiled {@code package-info.class} file is not part of these classes, instead it can be retrieved via {@link #tryGetPackageInfo()}
      */
     @PublicAPI(usage = ACCESS)
     public Set<JavaClass> getClasses() {
@@ -309,7 +312,8 @@ public final class JavaPackage implements HasName, HasAnnotations<JavaPackage> {
 
     /**
      * @return all classes contained in this {@link JavaPackage package tree}, i.e. all classes in this package,
-     *         subpackages, subpackages of subpackages, and so on (compare {@link #getClasses()})
+     *         subpackages, subpackages of subpackages, and so on (compare {@link #getClasses()}).
+     *         The compiled {@code package-info.class} files are not part of these classes, instead they can be retrieved via {@link #tryGetPackageInfo()}
      */
     @PublicAPI(usage = ACCESS)
     public Set<JavaClass> getClassesInPackageTree() {
@@ -432,7 +436,12 @@ public final class JavaPackage implements HasName, HasAnnotations<JavaPackage> {
     }
 
     private Optional<JavaClass> tryGetClassWithSimpleName(String className) {
-        return tryGetClassWith(GET_SIMPLE_NAME.is(equalTo(className)));
+        return tryGetClassWithSimpleName(classes, className);
+    }
+
+    private static Optional<JavaClass> tryGetClassWithSimpleName(Set<JavaClass> classes, String className) {
+        Set<JavaClass> matching = classes.stream().filter(GET_SIMPLE_NAME.is(equalTo(className))).collect(toSet());
+        return matching.size() == 1 ? Optional.of(getOnlyElement(matching)) : Optional.empty();
     }
 
     private Optional<JavaClass> tryGetClassWith(DescribedPredicate<? super JavaClass> predicate) {
