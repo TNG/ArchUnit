@@ -1,6 +1,8 @@
 package com.tngtech.archunit.core.domain;
 
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.tngtech.archunit.core.domain.PackageMatcher.Result;
 import org.junit.jupiter.api.Test;
@@ -194,5 +196,232 @@ public class PackageMatcherTest {
         Optional<Result> result = PackageMatcher.of("com.(*)..").match("mycompany");
 
         assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ',', ignoreLeadingAndTrailingWhitespace = true, value = {
+            "com.foo      , com.foo                , true",
+            "com.foo      , com.foo.bar            , false",
+            "com.foo..    , com.foo                , true",
+            "com.foo..    , com.foo.               , true",
+            "com.foo..    , com.foo.bar            , true",
+            "com.foo..    , com.foo.bar.           , true",
+            "com.foo..    , com.foo.bar.baz        , true",
+            "com.foo..    , com.foob               , false",
+            "com.foo..    , com.foo..bar           , false",
+            "com.foo..    , com.foo.bar..          , false",
+            "com.foo..    , com.foo.bar-baz        , false",
+            "com.foo..    , com.foo/bar            , false",
+            "com.foo..    , com.foo.bar baz        , false",
+            "com.foo$..   , com.foo$.bar           , true",
+            "com.foo$..   , com.foo.bar            , false",
+            "..foo        , foo                    , true",
+            "..foo        , .foo                   , true",
+            "..foo        , .bar.foo               , true",
+            "..foo        , a.b.foo                , true",
+            "..foo        , afoo                   , false",
+            "..foo        , a..foo                 , false",
+            "..foo        , ..foo                  , false",
+            "..foo        , a-b.foo                , false",
+            "..foo        , a b.foo                , false",
+            "..foo..      , foo                    , true",
+            "..foo..      , .foo.                  , true",
+            "..foo..      , a.foo.b                , true",
+            "..foo..      , fooa.foo               , true",
+            "..foo..      , foo.afoo               , true",
+            "..foo..      , afoo.b                 , false",
+            "..foo..      , a.foob                 , false",
+            "..foo..      , a..foo.b               , false",
+            "..foo..      , a.foo..b               , false",
+            "..foo..      , a-b.foo.c              , false",
+            "..foo..      , a.foo.b-c              , false",
+            "..a.b..      , x.a.b.y                , true",
+            "..a.b..      , x.a.b                  , true",
+            "..a.b..      , a.b.y                  , true",
+            "..a.b..      , x.ab.y                 , false",
+            "com..foo     , comfoo                 , true",
+            "com..foo     , com.foo                , true",
+            "com..foo     , com.a.b.foo            , true",
+            "com..foo     , com..foo               , false",
+            "com..foo     , com.a..foo             , false",
+            "com..foo     , com.a-b.foo            , false",
+            "com..foo     , com.afoo               , false",
+            "com..foo     , coma.foo               , false",
+            "ab..ba       , aba                    , false",
+            "ab..ba       , abba                   , true",
+            "ab..ba       , ab.ba                  , true",
+            "a..a         , a                      , false",
+            "a..a         , aa                     , true",
+            "a..a         , a.a                    , true",
+            "a.b..b.a     , a.b.a                  , false",
+            "a.b..b.a     , a.bb.a                 , true",
+            "a.b..b.a     , a.b.b.a                , true",
+            "..a..        , ba.a.a                 , true",
+            "..a..        , ba.a.ab                , true",
+            "..a..        , x.a!.a.y               , false",
+            "..a..        , .a.a.                  , true",
+            "..a..        , a.a                    , true",
+            "..a.a..      , ba.a.a                 , true",
+            "..a.a..      , ba.a.ab                , false",
+            "..a.a..      , x.a!.a.y               , false",
+            "..a.a..      , .a.a.                  , true",
+            "..a.a..      , a.a                    , true",
+            "..           , .                      , true",
+            "..           , a.b                    , true",
+            "..           , a                      , false",
+            "..           , ..                     , false",
+            ".            , .                      , true",
+            ".            , ..                     , false",
+            ".a           , .a                     , true",
+            "a.           , a.                     , true",
+    })
+    void edge_case_matches(String matcher, String target, boolean matches) {
+        assertThat(PackageMatcher.of(matcher).matches(target))
+                .as("'%s' matching '%s'", matcher, target)
+                .isEqualTo(matches);
+    }
+
+    @Test
+    void empty_string_and_unicode_and_control_char_edge_cases() {
+        assertThat(PackageMatcher.of("").matches("")).isTrue();
+        assertThat(PackageMatcher.of("").matches("a")).isFalse();
+        assertThat(PackageMatcher.of("..").matches("")).isTrue();
+        assertThat(PackageMatcher.of("com.foo..").matches("")).isFalse();
+        assertThat(PackageMatcher.of("..foo").matches("")).isFalse();
+        assertThat(PackageMatcher.of("..foo..").matches("")).isFalse();
+        assertThat(PackageMatcher.of("com..foo").matches("")).isFalse();
+
+        // Supplementary Unicode Java identifier code points (U+1D400 MATHEMATICAL BOLD CAPITAL A)
+        String suppId = new String(Character.toChars(0x1D400));
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo." + suppId)).isTrue();
+        assertThat(PackageMatcher.of("..foo").matches(suppId + ".foo")).isTrue();
+        assertThat(PackageMatcher.of("..foo..").matches(suppId + ".foo." + suppId)).isTrue();
+        assertThat(PackageMatcher.of("com..foo").matches("com." + suppId + ".foo")).isTrue();
+
+        // Unpaired surrogates are not Java identifier parts
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.\uD800")).isFalse();
+        assertThat(PackageMatcher.of("..foo").matches("\uD800.foo")).isFalse();
+        assertThat(PackageMatcher.of("..foo..").matches("a.foo.\uDC00")).isFalse();
+
+        // Newlines, all Java regex '$' line terminators, and NEL (\u0085) edge cases
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.bar\n")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo\n")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.bar\r")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.bar\r\n")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.\u2028")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.\u2029")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.\u0085")).isTrue();
+        assertThat(PackageMatcher.of("..\u0085").matches(".a\u0085")).isTrue();
+        assertThat(PackageMatcher.of("a..\u0085").matches("a.b\u0085")).isTrue();
+        assertThat(PackageMatcher.of("..\u0085..").matches("a.\u0085.b")).isTrue();
+        assertThat(PackageMatcher.of("\u0085..").matches("\u0085.a")).isTrue();
+    }
+
+    @Test
+    void validation_guard_edge_cases() {
+        assertThatThrownBy(() -> PackageMatcher.of(null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> PackageMatcher.of("(**).a**b"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Package Identifier may not contain more than one '*' in a row");
+        assertThatThrownBy(() -> PackageMatcher.of("[]"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Package Identifier does not allow alternation brackets '[]' without specifying any alternative via '|' inside");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ',', ignoreLeadingAndTrailingWhitespace = true, value = {
+            "com.foo  , com.foo         , com.bar",
+            "com.foo.., com.foo.bar.baz , org.foo.bar",
+            "..foo    , a.b.foo         , a.b.bar",
+            "..foo..  , a.foo.b         , a.bar.b",
+            "com..foo , com.a.b.foo     , com.a.b.bar",
+    })
+    void match_result_without_capturing_groups(String pattern, String matchingTarget, String nonMatchingTarget) {
+        PackageMatcher matcher = PackageMatcher.of(pattern);
+
+        assertThat(matcher.toString()).isEqualTo("PackageMatcher{" + pattern + "}");
+        assertThat(matcher.match(nonMatchingTarget)).isEmpty();
+
+        Optional<Result> resultOptional = matcher.match(matchingTarget);
+        assertThat(resultOptional).isPresent();
+        Result result = resultOptional.get();
+        assertThat(result.getNumberOfGroups()).isEqualTo(0);
+        assertThat(result.getGroup(0)).isEqualTo(matchingTarget);
+        assertThat(TO_GROUPS.apply(result)).isEmpty();
+        assertThatThrownBy(() -> result.getGroup(-1))
+                .isInstanceOf(IndexOutOfBoundsException.class);
+        assertThatThrownBy(() -> result.getGroup(1))
+                .isInstanceOf(IndexOutOfBoundsException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"com.foo", "com.foo..", "..foo", "..foo..", "com..foo", ".."})
+    void null_target_throws_null_pointer_exception(String pattern) {
+        PackageMatcher matcher = PackageMatcher.of(pattern);
+
+        assertThatThrownBy(() -> matcher.matches(null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> matcher.match(null))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void fast_path_is_equivalent_to_reference_regex_across_edge_cases() {
+        String[] patterns = {
+                "", ".", ".a", "a.", "com.foo", "com.a$b", "com.übersicht",
+                "com.foo..", ".foo..", "a..", "$..", "com.a$b..", "\u0085..",
+                "..foo", "..foo.", "..a.b", "..$", "..a$b", "..\u0085",
+                "..foo..", "..a..", "..a.b..", "..a.a..", "..$..", "..übersicht..", "..\u0085..",
+                "com..foo", ".a..b.", "a..b", "a$..$b", "ab..ba", "a..a", "a.b..b.a", "a..\u0085",
+                "..", "a..b..c", "..a..b.."
+        };
+        String suppId = new String(Character.toChars(0x1D400));
+        String[] targets = {
+                "", ".", "..", "...", ".a", "a.", ".a.", "..a", "a..", "a..b",
+                "com.foo", "com.foo.", "com.foo.bar", "com.foo.bar.", "com.foob", "com.foo..bar",
+                "com.foo.bar-baz", "com.foo.bar baz", "com/foo/bar", "com.foo\n", "com.foo.bar\n",
+                "com.foo.bar\r", "com.foo.bar\r\n", "com.foo.\u2028", "com.foo.\u2029",
+                "com.foo.\u0085", ".a\u0085", "a.\u0085.b", "a.b\u0085", "\u0085.a", "bar.foo\u0085",
+                "foo", ".foo", ".foo.", "a.foo", "a.foo.b", "afoo", "fooa", "fooa.foo", "foo.afoo",
+                "a", "aa", "aba", "abba", "ab.ba", "a.b.a", "a.bb.a", "a.b.b.a",
+                "ba.a.a", "ba.a.ab", "x.a!.a.y", ".a.a.", "a.a",
+                "a.b", ".a.b.", "x.a.b.y", "a.a.a", "a..a.a",
+                "comfoo", "com.a.b.foo", "com.a..foo", "com.a-b.foo", "com.afoo", "coma.foo",
+                ".ab.", ".a.b.", ".a..b.", ".a.x.b.", ".a.x-y.b.",
+                "$", "$.a", "a.$", "a.$.b", "com.a$b", "com.a$b.c", "a$$b", "a$.$b",
+                "com.übersicht", "a.übersicht.b", "com.foo." + suppId, suppId + ".foo." + suppId,
+                "com.foo.\uD800", "\uD800.foo", "a.foo.\uDC00", "com.foo.\u0000"
+        };
+
+        String javaIdPart = "\\p{javaJavaIdentifierPart}";
+        String twoDotsRegex = String.format("(?:%s%s%s)?",
+                "(?:^" + javaIdPart + "*)?",
+                "\\.(?:" + javaIdPart + "+\\.)*",
+                "(?:" + javaIdPart + "*$)?");
+
+        for (String patternStr : patterns) {
+            PackageMatcher packageMatcher = PackageMatcher.of(patternStr);
+            Pattern referencePattern = Pattern.compile(
+                    patternStr.replace("$", "\\$").replace(".", "\\.").replace("\\.\\.", twoDotsRegex));
+
+            for (String target : targets) {
+                Matcher refMatcher = referencePattern.matcher(target);
+                boolean expected = refMatcher.matches();
+
+                assertThat(packageMatcher.matches(target))
+                        .as("matches('%s') for pattern '%s'", target, patternStr)
+                        .isEqualTo(expected);
+
+                Optional<Result> result = packageMatcher.match(target);
+                assertThat(result.isPresent())
+                        .as("match('%s').isPresent() for pattern '%s'", target, patternStr)
+                        .isEqualTo(expected);
+                if (expected) {
+                    assertThat(result.get().getNumberOfGroups()).isEqualTo(refMatcher.groupCount());
+                    assertThat(result.get().getGroup(0)).isEqualTo(refMatcher.group(0));
+                }
+            }
+        }
     }
 }
