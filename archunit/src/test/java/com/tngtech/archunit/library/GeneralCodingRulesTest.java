@@ -16,6 +16,26 @@ import com.tngtech.archunit.library.testclasses.timeapi.incorrect.UsesJavaSqlTim
 import com.tngtech.archunit.library.testclasses.timeapi.incorrect.UsesJavaSqlTimestamp;
 import com.tngtech.archunit.library.testclasses.timeapi.incorrect.UsesJavaUtilCalender;
 import com.tngtech.archunit.library.testclasses.timeapi.incorrect.UsesJavaUtilDate;
+import com.tngtech.archunit.library.testclasses.junittests.WithTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithoutTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithNestedTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithParameterizedTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithTestNgTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.AbstractWithoutTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.DisabledWithoutTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.IgnoredWithoutTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithoutTestMethodIT;
+import com.tngtech.archunit.library.testclasses.junittests.WithoutTestMethodTests;
+import com.tngtech.archunit.library.testclasses.junittests.NestedOnlyTest;
+import com.tngtech.archunit.library.testclasses.junittests.DeeplyNestedOnlyTest;
+import com.tngtech.archunit.library.testclasses.junittests.NestedWithoutAnyTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.OuterWithSuffixedNestedWithoutTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithCartesianTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithRetryingTestMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithMetaAnnotatedTestTemplateMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.ComposedTestTemplate;
+import com.tngtech.archunit.library.testclasses.junittests.WithDirectTestTemplateMethodTest;
+import com.tngtech.archunit.library.testclasses.junittests.WithOnlyDisabledTestMethodTest;
 import org.junit.Test;
 
 import static com.tngtech.archunit.core.domain.JavaConstructor.CONSTRUCTOR_NAME;
@@ -23,6 +43,8 @@ import static com.tngtech.archunit.library.GeneralCodingRules.ASSERTIONS_SHOULD_
 import static com.tngtech.archunit.library.GeneralCodingRules.DEPRECATED_API_SHOULD_NOT_BE_USED;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.GeneralCodingRules.OLD_DATE_AND_TIME_CLASSES_SHOULD_NOT_BE_USED;
+import static com.tngtech.archunit.library.GeneralCodingRules.TEST_CLASSES_SHOULD_HAVE_TEST_METHODS;
+import static com.tngtech.archunit.library.GeneralCodingRules.testClassesShouldHaveTestMethods;
 import static com.tngtech.archunit.library.GeneralCodingRules.testClassesShouldResideInTheSamePackageAsImplementation;
 import static com.tngtech.archunit.testutil.Assertions.assertThatRule;
 
@@ -259,5 +281,164 @@ public class GeneralCodingRulesTest {
                 .hasDescription("java.time API should be used, because legacy date/time APIs have been replaced since Java 8 (JSR 310)")
                 .checking(new ClassFileImporter().importClasses(UsesJavaUtilCalender.class))
                 .hasViolationContaining("calls method <java.util.Calendar");
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_fail_when_test_class_has_no_test_methods() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithoutTestMethodTest.class))
+                .hasOnlyOneViolationWithStandardPattern(WithoutTestMethodTest.class, "does not have test methods");
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_when_test_class_has_test_method() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_when_only_nested_class_has_test_method() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithNestedTestMethodTest.class, WithNestedTestMethodTest.Inner.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_for_testng_test_annotation() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithTestNgTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_for_junit_jupiter_parameterized_test_annotation() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithParameterizedTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_ignore_abstract_classes() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(AbstractWithoutTestMethodTest.class, WithTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_ignore_disabled_classes() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(DisabledWithoutTestMethodTest.class, WithTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_ignore_junit4_ignored_classes() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(IgnoredWithoutTestMethodTest.class, WithTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_when_there_are_no_test_classes() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(AbstractWithoutTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void testClassesShouldHaveTestMethods_with_custom_suffix_should_fail_for_class_with_that_suffix() {
+        assertThatRule(testClassesShouldHaveTestMethods("Tests"))
+                .hasDescription("classes with the suffix \"Tests\" should have test methods, "
+                        + "because a class named like a test that contains no tests is never executed and gives a false sense of coverage")
+                .checking(new ClassFileImporter().importClasses(WithoutTestMethodTests.class, WithoutTestMethodTest.class))
+                .hasOnlyOneViolationWithStandardPattern(WithoutTestMethodTests.class, "does not have test methods");
+    }
+
+    @Test
+    public void testClassesShouldHaveTestMethods_with_multiple_suffixes_should_check_all_of_them() {
+        assertThatRule(testClassesShouldHaveTestMethods("Tests", "IT"))
+                .checking(new ClassFileImporter().importClasses(
+                        WithoutTestMethodTests.class, WithoutTestMethodIT.class, WithoutTestMethodTest.class, WithTestMethodTest.class))
+                .hasViolationContaining(WithoutTestMethodTests.class.getName())
+                .hasViolationContaining(WithoutTestMethodIT.class.getName());
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_only_use_Test_suffix_by_default() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithoutTestMethodTests.class, WithoutTestMethodIT.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_when_only_junit5_nested_class_has_test_method() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(NestedOnlyTest.class, NestedOnlyTest.WhenEmpty.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_when_only_deeply_nested_class_has_test_method() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(
+                        DeeplyNestedOnlyTest.class,
+                        DeeplyNestedOnlyTest.Level1.class,
+                        DeeplyNestedOnlyTest.Level1.Level2.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_fail_when_neither_class_nor_nested_classes_have_test_methods() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(
+                        NestedWithoutAnyTestMethodTest.class, NestedWithoutAnyTestMethodTest.Level1.class))
+                .hasOnlyOneViolationWithStandardPattern(NestedWithoutAnyTestMethodTest.class, "does not have test methods");
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_check_nested_class_with_suffix_on_its_own() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(
+                        OuterWithSuffixedNestedWithoutTestMethodTest.class,
+                        OuterWithSuffixedNestedWithoutTestMethodTest.InnerWithoutTestMethodTest.class))
+                .hasOnlyOneViolationContaining(
+                        OuterWithSuffixedNestedWithoutTestMethodTest.InnerWithoutTestMethodTest.class.getName() + "> does not have test methods");
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_for_junit_pioneer_cartesian_test_annotation() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithCartesianTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_for_junit_pioneer_retrying_test_annotation() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithRetryingTestMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_for_annotation_meta_annotated_with_test_template() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(
+                        WithMetaAnnotatedTestTemplateMethodTest.class, ComposedTestTemplate.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_for_method_directly_annotated_with_test_template() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithDirectTestTemplateMethodTest.class))
+                .hasNoViolation();
+    }
+
+    @Test
+    public void TEST_CLASSES_SHOULD_HAVE_TEST_METHODS_should_pass_when_only_test_method_is_disabled() {
+        assertThatRule(TEST_CLASSES_SHOULD_HAVE_TEST_METHODS)
+                .checking(new ClassFileImporter().importClasses(WithOnlyDisabledTestMethodTest.class))
+                .hasNoViolation();
     }
 }
