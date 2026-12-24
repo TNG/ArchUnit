@@ -298,10 +298,14 @@ public class PackageMatcherTest {
         assertThat(PackageMatcher.of("..foo..").matches(suppId + ".foo." + suppId)).isTrue();
         assertThat(PackageMatcher.of("com..foo").matches("com." + suppId + ".foo")).isTrue();
 
-        // Unpaired surrogates are not Java identifier parts
+        // Unpaired surrogates and non-identifier supplementary code points are not Java identifier parts
+        String nonIdSupp = new String(Character.toChars(0x1F600));
         assertThat(PackageMatcher.of("com.foo..").matches("com.foo.\uD800")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo.\uD800a")).isFalse();
         assertThat(PackageMatcher.of("..foo").matches("\uD800.foo")).isFalse();
         assertThat(PackageMatcher.of("..foo..").matches("a.foo.\uDC00")).isFalse();
+        assertThat(PackageMatcher.of("com.foo..").matches("com.foo." + nonIdSupp)).isFalse();
+        assertThat(PackageMatcher.of("..foo").matches(nonIdSupp + ".foo")).isFalse();
 
         // Newlines, all Java regex '$' line terminators, and NEL (\u0085) edge cases
         assertThat(PackageMatcher.of("com.foo..").matches("com.foo.bar\n")).isFalse();
@@ -336,6 +340,9 @@ public class PackageMatcherTest {
             "..foo    , a.b.foo         , a.b.bar",
             "..foo..  , a.foo.b         , a.bar.b",
             "com..foo , com.a.b.foo     , com.a.b.bar",
+            "..       , a.b             , a",
+            "a..b..   , a.x.b.y         , x.a.b.y",
+            "..a..b   , x.a.y.b         , a.b.y",
     })
     void match_result_without_capturing_groups(String pattern, String matchingTarget, String nonMatchingTarget) {
         PackageMatcher matcher = PackageMatcher.of(pattern);
@@ -374,9 +381,10 @@ public class PackageMatcherTest {
                 "..foo", "..foo.", "..a.b", "..$", "..a$b", "..\u0085",
                 "..foo..", "..a..", "..a.b..", "..a.a..", "..$..", "..übersicht..", "..\u0085..",
                 "com..foo", ".a..b.", "a..b", "a$..$b", "ab..ba", "a..a", "a.b..b.a", "a..\u0085",
-                "..", "a..b..c", "..a..b.."
+                "..", "a..b..c", "..a..b..", "a..b..", "..a..b"
         };
         String suppId = new String(Character.toChars(0x1D400));
+        String nonIdSupp = new String(Character.toChars(0x1F600));
         String[] targets = {
                 "", ".", "..", "...", ".a", "a.", ".a.", "..a", "a..", "a..b",
                 "com.foo", "com.foo.", "com.foo.bar", "com.foo.bar.", "com.foob", "com.foo..bar",
@@ -386,12 +394,12 @@ public class PackageMatcherTest {
                 "foo", ".foo", ".foo.", "a.foo", "a.foo.b", "afoo", "fooa", "fooa.foo", "foo.afoo",
                 "a", "aa", "aba", "abba", "ab.ba", "a.b.a", "a.bb.a", "a.b.b.a",
                 "ba.a.a", "ba.a.ab", "x.a!.a.y", ".a.a.", "a.a",
-                "a.b", ".a.b.", "x.a.b.y", "a.a.a", "a..a.a",
+                "a.b", ".a.b.", "a.b.y", "x.a.b", "x.a.b.y", "a.x.b.y", "x.a.y.b", "a.a.a", "a..a.a",
                 "comfoo", "com.a.b.foo", "com.a..foo", "com.a-b.foo", "com.afoo", "coma.foo",
                 ".ab.", ".a.b.", ".a..b.", ".a.x.b.", ".a.x-y.b.",
                 "$", "$.a", "a.$", "a.$.b", "com.a$b", "com.a$b.c", "a$$b", "a$.$b",
                 "com.übersicht", "a.übersicht.b", "com.foo." + suppId, suppId + ".foo." + suppId,
-                "com.foo.\uD800", "\uD800.foo", "a.foo.\uDC00", "com.foo.\u0000"
+                "com.foo.\uD800", "com.foo.\uD800a", "\uD800.foo", "a.foo.\uDC00", "com.foo." + nonIdSupp, "com.foo.\u0000"
         };
 
         String javaIdPart = "\\p{javaJavaIdentifierPart}";

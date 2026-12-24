@@ -112,51 +112,45 @@ public final class PackageMatcher {
         boolean simple = validate(packageIdentifier);
 
         this.packageIdentifier = packageIdentifier;
+        MatchKind kind = MatchKind.REGEX;
+        String primary = null;
+        String secondary = null;
+        Pattern pattern = null;
         if (simple) {
             int firstTwoDots = packageIdentifier.indexOf("..");
             if (firstTwoDots < 0) {
-                this.matchKind = MatchKind.EXACT;
-                this.primaryLiteral = packageIdentifier;
-                this.secondaryLiteral = null;
-                this.packagePattern = null;
-                return;
-            }
-            int length = packageIdentifier.length();
-            int secondTwoDots = packageIdentifier.indexOf("..", firstTwoDots + 2);
-            if (secondTwoDots < 0) {
-                if (length > 2) {
-                    if (firstTwoDots == length - 2) {
-                        this.matchKind = MatchKind.PREFIX;
-                        this.primaryLiteral = packageIdentifier.substring(0, firstTwoDots);
-                        this.secondaryLiteral = null;
-                        this.packagePattern = null;
-                        return;
+                kind = MatchKind.EXACT;
+                primary = packageIdentifier;
+            } else {
+                int length = packageIdentifier.length();
+                int secondTwoDots = packageIdentifier.indexOf("..", firstTwoDots + 2);
+                if (secondTwoDots < 0) {
+                    if (length > 2) {
+                        if (firstTwoDots == length - 2) {
+                            kind = MatchKind.PREFIX;
+                            primary = packageIdentifier.substring(0, firstTwoDots);
+                        } else if (firstTwoDots == 0) {
+                            kind = MatchKind.SUFFIX;
+                            primary = packageIdentifier.substring(2);
+                        } else {
+                            kind = MatchKind.PREFIX_SUFFIX;
+                            primary = packageIdentifier.substring(0, firstTwoDots);
+                            secondary = packageIdentifier.substring(firstTwoDots + 2);
+                        }
                     }
-                    if (firstTwoDots == 0) {
-                        this.matchKind = MatchKind.SUFFIX;
-                        this.primaryLiteral = packageIdentifier.substring(2);
-                        this.secondaryLiteral = null;
-                        this.packagePattern = null;
-                        return;
-                    }
-                    this.matchKind = MatchKind.PREFIX_SUFFIX;
-                    this.primaryLiteral = packageIdentifier.substring(0, firstTwoDots);
-                    this.secondaryLiteral = packageIdentifier.substring(firstTwoDots + 2);
-                    this.packagePattern = null;
-                    return;
+                } else if (firstTwoDots == 0 && secondTwoDots == length - 2) {
+                    kind = MatchKind.INFIX;
+                    primary = packageIdentifier.substring(2, secondTwoDots);
                 }
-            } else if (firstTwoDots == 0 && secondTwoDots == length - 2) {
-                this.matchKind = MatchKind.INFIX;
-                this.primaryLiteral = packageIdentifier.substring(2, secondTwoDots);
-                this.secondaryLiteral = null;
-                this.packagePattern = null;
-                return;
             }
         }
-        this.matchKind = MatchKind.REGEX;
-        this.primaryLiteral = null;
-        this.secondaryLiteral = null;
-        this.packagePattern = Pattern.compile(convertToRegex(packageIdentifier));
+        if (kind == MatchKind.REGEX) {
+            pattern = Pattern.compile(convertToRegex(packageIdentifier));
+        }
+        this.matchKind = kind;
+        this.primaryLiteral = primary;
+        this.secondaryLiteral = secondary;
+        this.packagePattern = pattern;
     }
 
     private boolean validate(String packageIdentifier) {
