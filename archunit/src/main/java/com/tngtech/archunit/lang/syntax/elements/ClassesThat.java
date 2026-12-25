@@ -722,6 +722,71 @@ public interface ClassesThat<CONJUNCTION> {
     @PublicAPI(usage = ACCESS)
     CONJUNCTION areNotRecords();
 
+    /**
+     * Matches abstract classes.
+     * <br><br>
+     * Note that this follows the class file format and {@link java.lang.reflect.Modifier#isAbstract(int) reflection},
+     * i.e. interfaces and annotations are abstract, too.
+     * To exclude them, combine with {@link #areNotInterfaces()}.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see #haveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areAbstract();
+
+    /**
+     * Matches classes that are not abstract.
+     * This is the negation of {@link #areAbstract()}.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see #doNotHaveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areNotAbstract();
+
+    /**
+     * Matches static classes.
+     * <br><br>
+     * Note that only nested classes can be static. Nested enums, records and interfaces are implicitly static.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see #haveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areStatic();
+
+    /**
+     * Matches classes that are not static.
+     * This is the negation of {@link #areStatic()}.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see #doNotHaveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areNotStatic();
+
+    /**
+     * Matches final classes.
+     * <br><br>
+     * Note that records and enums without constant-specific bodies are implicitly final.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see #haveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areFinal();
+
+    /**
+     * Matches classes that are not final.
+     * This is the negation of {@link #areFinal()}.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see #doNotHaveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areNotFinal();
+
     @PublicAPI(usage = ACCESS)
     CONJUNCTION areTopLevelClasses();
 

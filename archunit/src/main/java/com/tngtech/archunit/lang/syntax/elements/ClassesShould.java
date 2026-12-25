@@ -1295,6 +1295,71 @@ public interface ClassesShould {
     @PublicAPI(usage = ACCESS)
     ClassesShouldConjunction notBeRecords();
 
+    /**
+     * Asserts that classes are abstract.
+     * <br><br>
+     * Note that this follows the class file format and {@link java.lang.reflect.Modifier#isAbstract(int) reflection},
+     * i.e. interfaces and annotations are abstract, too.
+     * To exclude them, combine with {@link #notBeInterfaces()}.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #haveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction beAbstract();
+
+    /**
+     * Asserts that classes are not abstract.
+     * This is the negation of {@link #beAbstract()}.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #notHaveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction notBeAbstract();
+
+    /**
+     * Asserts that classes are static.
+     * <br><br>
+     * Note that only nested classes can be static. Nested enums, records and interfaces are implicitly static.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #haveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction beStatic();
+
+    /**
+     * Asserts that classes are not static.
+     * This is the negation of {@link #beStatic()}.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #notHaveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction notBeStatic();
+
+    /**
+     * Asserts that classes are final.
+     * <br><br>
+     * Note that records and enums without constant-specific bodies are implicitly final.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #haveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction beFinal();
+
+    /**
+     * Asserts that classes are not final.
+     * This is the negation of {@link #beFinal()}.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #notHaveModifier(JavaModifier)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction notBeFinal();
+
     @PublicAPI(usage = ACCESS)
     ClassesShouldConjunction beTopLevelClasses();
 
