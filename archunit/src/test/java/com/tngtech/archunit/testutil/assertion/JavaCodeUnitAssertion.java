@@ -2,6 +2,7 @@ package com.tngtech.archunit.testutil.assertion;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.lang.reflect.Type;
 
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaTypeVariable;
@@ -69,6 +70,11 @@ public class JavaCodeUnitAssertion<T extends JavaCodeUnit, SELF extends JavaCode
         }
 
         public JavaCodeUnitAssertion<T, SELF> withBoundsMatching(ExpectedConcreteType... bounds) {
+            assertThatTypeVariable(actual).hasBoundsMatching(bounds);
+            return JavaCodeUnitAssertion.this;
+        }
+
+        public JavaCodeUnitAssertion<T, SELF> withBoundsMatching(Type... bounds) {
             assertThatTypeVariable(actual).hasBoundsMatching(bounds);
             return JavaCodeUnitAssertion.this;
         }

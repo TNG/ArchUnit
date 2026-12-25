@@ -749,6 +749,7 @@ public final class JavaClass
      * </code></pre>
      * Then {@code InnerClass.}{@link #getEnclosingClass()} would return {@code Optional.of(OuterClass)}.
      * While {@code OuterClass.}{@link #getEnclosingClass()} would return {@link Optional#empty()}.
+     * @see Class#getEnclosingClass()
      */
     @PublicAPI(usage = ACCESS)
     public Optional<JavaClass> getEnclosingClass() {
