@@ -94,13 +94,15 @@ import static java.util.stream.Collectors.joining;
  * <ol>
  *     <li>Components must have a name, using either the short notation, e.g. <code>[Some Component]</code>,
  *         or the long notation, e.g. <code>component "Some Component"</code>. Alternately, packages can be used
- *         instead of components, e.g. <code>package "Some Package"</code>.</li>
- *     <li>Components must have at least one stereotype. Each stereotype in the diagram must be unique</li>
- *     <li>Components may have an optional alias</li>
+ *         instead of components, e.g. <code>package "Some Package"</code>.
+ *         A package may have a body in curly braces, but nesting has no meaning for the rule.</li>
+ *     <li>Components must have at least one stereotype. Each stereotype in the diagram must be unique.
+ *         Elements in long notation without a stereotype are ignored</li>
+ *     <li>Components may have an optional alias, which must be declared after the stereotypes</li>
  *     <li>Components may have an optional color</li>
  *     <li>Components must be defined before declaring dependencies</li>
- *     <li>Dependencies must use arrows only consisting of dashes, e.g. <code>--&gt;</code>, or points, e
- *     .g. <code>..&gt;</code></li>
+ *     <li>Dependencies must use arrows only consisting of dashes, e.g. <code>--&gt;</code>, or dots,
+ *         e.g. <code>..&gt;</code>. Both variants are equivalent, i.e. each arrow declares an allowed dependency</li>
  * </ol>
  */
 @PublicAPI(usage = ACCESS)

@@ -43,19 +43,26 @@ class PlantUmlPatterns {
     private static final Pattern STEREOTYPE_PATTERN = Pattern.compile(STEREOTYPE_FORMAT);
 
     private static final String ALIAS_GROUP_NAME = "alias";
-    private static final String ALIAS_FORMAT = "\\s*(?:as \"?" + capture("[^\" ]+", ALIAS_GROUP_NAME) + "\"?)?";
+    private static final String ALIAS_FORMAT = "\\s*(?:as \"?" + capture("[^\" {]+", ALIAS_GROUP_NAME) + "\"?)?";
 
     private static final String COLOR_FORMAT = "\\s*(?:#" + anyOf("\\w|/\\\\-") + "+)?";
 
-    private static final String COMPONENT_PACKAGE_IDENTIFIER = "(?:component|package)";
+    private static final String SHORT_COMPONENT_FORMAT = OPTIONAL_COMPONENT_KEYWORD_FORMAT + "\\s*" + COMPONENT_NAME_FORMAT
+            + "\\s*" + STEREOTYPE_FORMAT + "*";
+
+    // elements in long notation without stereotype are not matched on purpose, since they might just be used to structure the diagram
+    private static final String LONG_COMPONENT_FORMAT = "(?:component|package)\\s+"
+            + "\"" + capture(anythingBut("\""), LONG_COMPONENT_NAME_GROUP_NAME) + "\""
+            + "\\s*" + STEREOTYPE_FORMAT + "+";
+
+    private static final String OPTIONAL_BODY_START_FORMAT = "\\s*(?:\\{\\s*}?)?"; // for elements like 'package "Name" <<..pkg..>> {'
+
     private static final Pattern PLANTUML_COMPONENT_PATTERN = Pattern.compile(
             "^\\s*"
-                    + "(?:" + OPTIONAL_COMPONENT_KEYWORD_FORMAT + "\\s*" + COMPONENT_NAME_FORMAT
-                    + "|" + COMPONENT_PACKAGE_IDENTIFIER + "\\s+\""
-                    + capture("[^\"]*", "longComponentName") + "\")"
-                    + "\\s*" + STEREOTYPE_FORMAT + "*"
+                    + "(?:" + SHORT_COMPONENT_FORMAT + "|" + LONG_COMPONENT_FORMAT + ")"
                     + ALIAS_FORMAT
                     + COLOR_FORMAT
+                    + OPTIONAL_BODY_START_FORMAT
                     + "\\s*"
     );
 
@@ -90,11 +97,16 @@ class PlantUmlPatterns {
 
     Iterable<PlantUmlDependencyMatcher> matchDependencies(List<String> diagramLines) {
         List<PlantUmlDependencyMatcher> result = new ArrayList<>();
-        for (String line : diagramLines) {
+        for (String diagramLine : diagramLines) {
+            String line = removeOptionalDescription(diagramLine);
             result.addAll(PlantUmlDependencyMatcher.tryParseFromLeftToRight(line));
             result.addAll(PlantUmlDependencyMatcher.tryParseFromRightToLeft(line));
         }
         return result;
+    }
+
+    private static String removeOptionalDescription(String line) {
+        return line.replaceAll(":.*", "");
     }
 
     static class PlantUmlComponentMatcher {
@@ -182,12 +194,7 @@ class PlantUmlPatterns {
         }
 
         private static List<String> parseParts(String line, Pattern dependencyRightArrowPattern) {
-            line = removeOptionalDescription(line);
             return Splitter.on(dependencyRightArrowPattern).trimResults().limit(2).splitToList(line);
-        }
-
-        private static String removeOptionalDescription(String line) {
-            return line.replaceAll(":.*", "");
         }
     }
 }
