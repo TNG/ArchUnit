@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.tngtech.archunit.PublicAPI;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.AccessTarget.FieldAccessTarget;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaAccess.Functions.Get;
@@ -548,4 +549,127 @@ public final class GeneralCodingRules {
                     .orShould().dependOnClassesThat().haveFullyQualifiedName("java.util.Date")
                     .as("java.time API should be used")
                     .because("legacy date/time APIs have been replaced since Java 8 (JSR 310)");
+
+    private static final String[] JUNIT_TEST_ANNOTATIONS = {
+            "org.junit.Test",
+            "org.junit.jupiter.api.Test",
+            "org.junit.jupiter.api.RepeatedTest",
+            "org.junit.jupiter.params.ParameterizedTest",
+            "org.junit.jupiter.api.TestFactory",
+            "org.junit.jupiter.api.TestTemplate",
+            "org.junitpioneer.jupiter.cartesian.CartesianTest",
+            "org.junitpioneer.jupiter.RetryingTest",
+            "org.testng.annotations.Test"
+    };
+
+    /**
+     * A condition that matches classes that declare or inherit at least one JUnit test method
+     * (i.e. a method annotated with {@code @Test}, {@code @ParameterizedTest}, {@code @RepeatedTest},
+     * {@code @TestFactory}, {@code @TestTemplate}, JUnit Pioneer {@code @CartesianTest} or {@code @RetryingTest}, or TestNG {@code @Test}),
+     * or that contain a nested class (e.g. JUnit 5 {@code @Nested}) with such a method.
+     *
+     * @see #TEST_CLASSES_SHOULD_HAVE_TEST_METHODS
+     */
+    @PublicAPI(usage = ACCESS)
+    public static final ArchCondition<JavaClass> HAVE_TEST_METHODS =
+            new ArchCondition<JavaClass>("have test methods") {
+                @Override
+                public void check(JavaClass javaClass, ConditionEvents events) {
+                    boolean satisfied = hasTestMethod(javaClass) || hasNestedClassWithTestMethod(javaClass);
+                    String message = createMessage(javaClass,
+                            (satisfied ? "has" : "does not have") + " test methods");
+                    events.add(new com.tngtech.archunit.lang.SimpleConditionEvent(javaClass, satisfied, message));
+                }
+            };
+
+    private static boolean hasNestedClassWithTestMethod(JavaClass outer) {
+        for (JavaClass candidate : outer.getPackage().getClasses()) {
+            if (candidate.isNestedClass() && isEnclosedBy(candidate, outer) && hasTestMethod(candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isEnclosedBy(JavaClass candidate, JavaClass outer) {
+        java.util.Optional<JavaClass> enclosing = candidate.getEnclosingClass();
+        while (enclosing.isPresent()) {
+            if (enclosing.get().equals(outer)) {
+                return true;
+            }
+            enclosing = enclosing.get().getEnclosingClass();
+        }
+        return false;
+    }
+
+    private static boolean hasTestMethod(JavaClass javaClass) {
+        for (com.tngtech.archunit.core.domain.JavaMethod method : javaClass.getAllMethods()) {
+            for (String annotation : JUNIT_TEST_ANNOTATIONS) {
+                if (method.isAnnotatedWith(annotation) || method.isMetaAnnotatedWith(annotation)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A rule that checks that every non-abstract class whose simple name ends with "Test"
+     * has at least one test method.
+     * The rule passes if there are no matching test classes at all.
+     * Classes annotated with JUnit Jupiter's {@code @Disabled} or JUnit 4's {@code @Ignore} are ignored.
+     * <p>
+     * Example:
+     * <pre>{@code
+     * class OrderServiceTest {
+     *     @Test void placesOrder() {}   // ok
+     * }
+     *
+     * class CustomerServiceTest {
+     *     void helper() {}              // violation: no test methods
+     * }
+     * }</pre>
+     * </p>
+     *
+     * @see #HAVE_TEST_METHODS
+     */
+    @PublicAPI(usage = ACCESS)
+    public static final ArchRule TEST_CLASSES_SHOULD_HAVE_TEST_METHODS = testClassesShouldHaveTestMethods("Test");
+
+    /**
+     * Like {@link #TEST_CLASSES_SHOULD_HAVE_TEST_METHODS}, but identifies test classes by the supplied
+     * name suffixes instead of the default {@code "Test"}. A class is considered a test class if its simple name
+     * ends with <b>any</b> of the given suffixes, e.g. {@code testClassesShouldHaveTestMethods("Test", "Tests", "IT")}.
+     *
+     * @param testClassSuffix  a suffix that identifies test classes, e.g. {@code "Tests"}
+     * @param furtherSuffixes  optional additional suffixes
+     * @see #TEST_CLASSES_SHOULD_HAVE_TEST_METHODS
+     */
+    @PublicAPI(usage = ACCESS)
+    public static ArchRule testClassesShouldHaveTestMethods(String testClassSuffix, String... furtherSuffixes) {
+        List<String> suffixes = new java.util.ArrayList<>();
+        suffixes.add(testClassSuffix);
+        suffixes.addAll(java.util.Arrays.asList(furtherSuffixes));
+
+        DescribedPredicate<JavaClass> hasTestClassSuffix = DescribedPredicate.alwaysFalse();
+        for (String suffix : suffixes) {
+            hasTestClassSuffix = hasTestClassSuffix.or(
+                    JavaClass.Predicates.simpleNameEndingWith(suffix));
+        }
+
+        return classes()
+                .that(hasTestClassSuffix)
+                .and().areNotInterfaces()
+                .and().doNotHaveModifier(com.tngtech.archunit.core.domain.JavaModifier.ABSTRACT)
+                .and().areNotAnnotatedWith("org.junit.jupiter.api.Disabled")
+                .and().areNotAnnotatedWith("org.junit.Ignore")
+                .should(HAVE_TEST_METHODS)
+                .as("classes with the suffix " + describeSuffixes(suffixes) + " should have test methods")
+                .because("a class named like a test that contains no tests is never executed and gives a false sense of coverage")
+                .allowEmptyShould(true);
+    }
+
+    private static String describeSuffixes(List<String> suffixes) {
+        return suffixes.stream().map(suffix -> "\"" + suffix + "\"").collect(java.util.stream.Collectors.joining(" or "));
+    }
 }
