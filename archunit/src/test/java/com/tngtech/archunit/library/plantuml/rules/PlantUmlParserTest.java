@@ -29,6 +29,57 @@ public class PlantUmlParserTest {
     @TempDir
     public File temporaryFolder;
 
+    @ParameterizedTest(name = "fileName = {0}")
+    @ValueSource(strings = {"components-long-syntax.puml", "packages-long-syntax.puml"})
+    void parses_long_syntax_from_file(final String fileName) {
+        PlantUmlDiagram diagram = parseFile(fileName);
+
+        verifyComponentLayers(diagram);
+        verifyComponentAlias(diagram);
+    }
+
+    private void verifyComponentAlias(PlantUmlDiagram diagram) {
+        assertThat(diagram.getAllComponents()).hasSize(3)
+                .satisfiesExactlyInAnyOrder(
+                        c -> assertThat(c.getAlias()).contains(new Alias("web")),
+                        c -> assertThat(c.getAlias()).contains(new Alias("usecase")),
+                        c -> assertThat(c.getAlias()).contains(new Alias("persistence")));
+    }
+
+    @Test
+    public void parses_components_from_file() {
+        PlantUmlDiagram diagram = parseFile("components-short-syntax.puml");
+
+        verifyComponentLayers(diagram);
+        assertThat(diagram.getAllComponents()).hasSize(3)
+                .allSatisfy(c -> assertThat(c.getAlias()).isEmpty());
+    }
+
+    private PlantUmlDiagram parseFile(final String fileName) {
+        return parser.parse(PlantUmlParserTest.class.getResource(fileName));
+    }
+
+    private void verifyComponentLayers(PlantUmlDiagram diagram) {
+        assertThat(diagram.getAllComponents()).hasSize(3)
+                .satisfiesExactlyInAnyOrder(
+                        c -> {
+                            assertThat(c.getComponentName()).isEqualTo(new ComponentName("Web API"));
+                            assertThat(c.getDependencies()).hasSize(1);
+                            assertThat(c.getStereotypes()).contains(new Stereotype("..web"));
+                        },
+                        c -> {
+                            assertThat(c.getComponentName()).isEqualTo(new ComponentName("Use Cases"));
+                            assertThat(c.getDependencies()).hasSize(1);
+                            assertThat(c.getStereotypes()).contains(new Stereotype("..usecase"));
+                        },
+                        c -> {
+                            assertThat(c.getComponentName()).isEqualTo(new ComponentName("Persistence"));
+                            assertThat(c.getDependencies()).isEmpty();
+                            assertThat(c.getStereotypes()).contains(new Stereotype("..persistence"));
+                        }
+                );
+    }
+
     @Test
     public void parses_correct_number_of_components() {
         PlantUmlDiagram diagram = createDiagram(TestDiagram.in(temporaryFolder)
@@ -109,12 +160,15 @@ public class PlantUmlParserTest {
     }
 
     static List<String> dependency_arrow_testcases() {
-        List<String> arrowCenters = rangeClosed(1, 10)
-                .mapToObj(i -> repeat("-", i))
-                .collect(toList());
-        for (int i = 2; i <= 10; i++) {
-            for (String infix : ImmutableList.of("left", "right", "up", "down", "[#green]")) {
-                arrowCenters.add(repeat("-", i - 1) + infix + "-");
+        List<String> arrowCenters = new ArrayList<>();
+        for (String lineStyle : ImmutableList.of("-", ".")) {
+            arrowCenters.addAll(rangeClosed(1, 10)
+                    .mapToObj(i -> repeat(lineStyle, i))
+                    .collect(toList()));
+            for (int i = 2; i <= 10; i++) {
+                for (String infix : ImmutableList.of("left", "right", "up", "down", "[#green]")) {
+                    arrowCenters.add(repeat(lineStyle, i - 1) + infix + lineStyle);
+                }
             }
         }
         List<String> testCase = new ArrayList<>();
@@ -192,6 +246,101 @@ public class PlantUmlParserTest {
         assertThat(targetOfDescribedDependency.getComponentName())
                 .as("target of dependency with description")
                 .isEqualTo(new ComponentName("otherComponent"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[A] --> [B] : replaces ..> link",
+            "[A] --> [B] : replaces --> link",
+            "[B] <-- [A] : replaces ..> link",
+            "[B] <.. [A] : replaces --> link",
+            "[A] ..> [B] : replaces <.. link"
+    })
+    void ignores_arrows_within_dependency_descriptions(String dependency) {
+        PlantUmlDiagram diagram = createDiagram(TestDiagram.in(temporaryFolder)
+                .component("A").withStereoTypes("..a..")
+                .component("B").withStereoTypes("..b..")
+                .rawLine(dependency)
+                .write());
+
+        PlantUmlComponent a = getComponentWithName("A", diagram);
+        PlantUmlComponent b = getComponentWithName("B", diagram);
+
+        assertThat(a.getDependencies()).containsOnly(b);
+        assertThat(b.getDependencies()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"note right of A : A ..> B is allowed", "note right of A : A --> B is allowed"})
+    void ignores_arrows_within_notes(String note) {
+        PlantUmlDiagram diagram = createDiagram(TestDiagram.in(temporaryFolder)
+                .component("A").withStereoTypes("..a..")
+                .component("B").withStereoTypes("..b..")
+                .rawLine(note)
+                .write());
+
+        assertThat(getComponentWithName("A", diagram).getDependencies()).isEmpty();
+        assertThat(getComponentWithName("B", diagram).getDependencies()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "component \"Other\"",
+            "component \"Other\" as other",
+            "package \"Other\" as other #Blue",
+            "package \"Other\" {",
+            "component \"\" <<..other..>>"
+    })
+    void ignores_long_syntax_without_stereotype_or_name(String line) {
+        PlantUmlDiagram diagram = createDiagram(TestDiagram.in(temporaryFolder)
+                .component("A").withStereoTypes("..a..")
+                .rawLine(line)
+                .write());
+
+        assertThat(diagram.getAllComponents()).containsOnly(getComponentWithName("A", diagram));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "package \"Some Package\" <<..some..>> as some {",
+            "package \"Some Package\" <<..some..>> as some{",
+            "package \"Some Package\" <<..some..>> as some #Blue {",
+            "package \"Some Package\" <<..some..>> as some {}",
+            "component \"Some Package\" <<..some..>> as some { "
+    })
+    void parses_long_syntax_with_body(String line) {
+        PlantUmlDiagram diagram = createDiagram(TestDiagram.in(temporaryFolder)
+                .rawLine(line)
+                .component("Nested").withStereoTypes("..nested..")
+                .rawLine("}")
+                .rawLine("some ..> [Nested]")
+                .write());
+
+        PlantUmlComponent some = getComponentWithAlias(new Alias("some"), diagram);
+        PlantUmlComponent nested = getComponentWithName("Nested", diagram);
+
+        assertThat(diagram.getAllComponents()).containsOnly(some, nested);
+        assertThat(some.getComponentName()).isEqualTo(new ComponentName("Some Package"));
+        assertThat(some.getStereotypes()).containsOnly(new Stereotype("..some.."));
+        assertThat(some.getDependencies()).containsOnly(nested);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "\"Web API\" --> \"Use Cases\"",
+            "\"Use Cases\" <.. \"Web API\"",
+            "[Web API] --> \"Use Cases\"",
+            "[Web API] --> [Use Cases]"
+    })
+    void parses_dependencies_between_long_syntax_components_without_alias(String dependency) {
+        PlantUmlDiagram diagram = createDiagram(TestDiagram.in(temporaryFolder)
+                .rawLine("component \"Web API\" <<..web..>>")
+                .rawLine("package \"Use Cases\" <<..usecase..>>")
+                .rawLine(dependency)
+                .write());
+
+        assertThat(getComponentWithName("Web API", diagram).getDependencies())
+                .containsOnly(getComponentWithName("Use Cases", diagram));
     }
 
     @Test

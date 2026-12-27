@@ -126,8 +126,8 @@ class PlantUmlParser {
 
     private Optional<PlantUmlComponent> tryFindComponentMatching(PlantUmlComponents plantUmlComponents, String originOrTargetString) {
         originOrTargetString = originOrTargetString.trim()
-                .replaceAll("^\\[", "")
-                .replaceAll("]$", "");
+                .replaceAll("^[\\[\"]", "")
+                .replaceAll("[]\"]$", "");
 
         return plantUmlComponents.tryFindComponentWith(originOrTargetString);
     }
