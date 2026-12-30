@@ -130,6 +130,34 @@ jobs:
             }
       - name: Set Up Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Cache Maven wrapper and repository
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+            !~/.m2/repository/com/tngtech/archunit
+          key: maven-${{ runner.os }}-java${{ matrix.test_java_version }}-${{ hashFiles('archunit-maven-test/.mvn/wrapper/maven-wrapper.properties', 'archunit-maven-test/pom.xml.template', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-java${{ matrix.test_java_version }}-
+            maven-${{ runner.os }}-
+      - name: Download Maven distribution
+        working-directory: archunit-maven-test
+        shell: bash
+        run: |
+          # Maven Central sometimes refuses the download when many jobs run at once (HTTP 403/404/502), so retry
+          for attempt in 1 2 3; do
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              cmd //c mvnw.cmd --batch-mode --version && exit 0
+            else
+              ./mvnw --batch-mode --version && exit 0
+            fi
+            echo "Download of the Maven distribution failed (attempt $attempt of 3)"
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 20))
+          done
+          exit 1
+        env:
+          JAVA_HOME: ${{ env.build_jdk_path }}
       - name: Publish to Maven Local
         run: ./gradlew build -xtest -xspotbugsMain -xjavadoc publishToMavenLocal
         env:

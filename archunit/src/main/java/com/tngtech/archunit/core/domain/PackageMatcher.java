@@ -98,13 +98,52 @@ public final class PackageMatcher {
     private static final Set<Character> PACKAGE_CONTROL_SYMBOLS = ImmutableSet.of('*', '(', ')', '.', '|', '[', ']');
 
     private final String packageIdentifier;
+    private final MatchKind matchKind;
+    private final String primaryLiteral;
+    private final String secondaryLiteral;
     private final Pattern packagePattern;
 
     private PackageMatcher(String packageIdentifier) {
         validate(packageIdentifier);
 
         this.packageIdentifier = packageIdentifier;
-        this.packagePattern = Pattern.compile(convertToRegex(packageIdentifier));
+        MatchKind kind = MatchKind.REGEX;
+        String primary = null;
+        String secondary = null;
+        Pattern pattern = null;
+        if (isSimple(packageIdentifier)) {
+            String[] literals = packageIdentifier.split("\\.\\.", -1);
+            if (literals.length == 1) {
+                kind = MatchKind.EXACT;
+                primary = literals[0];
+            } else if (literals.length == 2) {
+                if (!literals[0].isEmpty() && !literals[1].isEmpty()) {
+                    kind = MatchKind.PREFIX_SUFFIX;
+                    primary = literals[0];
+                    secondary = literals[1];
+                } else if (!literals[0].isEmpty()) {
+                    kind = MatchKind.PREFIX;
+                    primary = literals[0];
+                } else if (!literals[1].isEmpty()) {
+                    kind = MatchKind.SUFFIX;
+                    primary = literals[1];
+                }
+                // Bare ".." (["", ""]) stays on REGEX so PREFIX/SUFFIX literals are always non-empty
+            } else if (literals.length == 3
+                    && literals[0].isEmpty()
+                    && !literals[1].isEmpty()
+                    && literals[2].isEmpty()) {
+                kind = MatchKind.INFIX;
+                primary = literals[1];
+            }
+        }
+        if (kind == MatchKind.REGEX) {
+            pattern = Pattern.compile(convertToRegex(packageIdentifier));
+        }
+        this.matchKind = kind;
+        this.primaryLiteral = primary;
+        this.secondaryLiteral = secondary;
+        this.packagePattern = pattern;
     }
 
     private void validate(String packageIdentifier) {
@@ -156,6 +195,21 @@ public final class PackageMatcher {
         }
     }
 
+    private static boolean isSimple(String packageIdentifier) {
+        for (int i = 0; i < packageIdentifier.length(); i++) {
+            char c = packageIdentifier.charAt(i);
+            if (c == '\u0085') {
+                // '\u0085' (NEL) is a valid Java identifier part, but regex '$' matches before it
+                // (it is a line terminator), so a pattern containing it must stay on the regex path
+                return false;
+            }
+            if (c != '.' && !Character.isJavaIdentifierPart(c)) {
+                return false; // regex control symbol such as '*', '(', ')', '|', '[', ']'
+            }
+        }
+        return true;
+    }
+
     private String convertToRegex(String packageIdentifier) {
         return packageIdentifier
                 .replace("$", "\\$") // '$' is a valid java identifier part, but a regex anchor
@@ -181,7 +235,22 @@ public final class PackageMatcher {
 
     @PublicAPI(usage = ACCESS)
     public boolean matches(String aPackage) {
-        return packagePattern.matcher(aPackage).matches();
+        switch (matchKind) {
+            case EXACT:
+                return aPackage.equals(primaryLiteral);
+            case PREFIX:
+                return matchesPrefix(aPackage, primaryLiteral);
+            case SUFFIX:
+                return matchesSuffix(aPackage, primaryLiteral);
+            case INFIX:
+                return matchesInfix(aPackage, primaryLiteral);
+            case PREFIX_SUFFIX:
+                return matchesPrefixSuffix(aPackage, primaryLiteral, secondaryLiteral);
+            case REGEX:
+                return packagePattern.matcher(aPackage).matches();
+            default:
+                throw new AssertionError("Unexpected match kind: " + matchKind);
+        }
     }
 
     /**
@@ -195,8 +264,96 @@ public final class PackageMatcher {
      */
     @PublicAPI(usage = ACCESS)
     public Optional<Result> match(String aPackage) {
-        Matcher matcher = packagePattern.matcher(aPackage);
-        return matcher.matches() ? Optional.of(new Result(matcher)) : Optional.empty();
+        if (matchKind == MatchKind.REGEX) {
+            Matcher matcher = packagePattern.matcher(aPackage);
+            return matcher.matches() ? Optional.of(new Result(matcher)) : Optional.empty();
+        }
+        return matches(aPackage) ? Optional.of(new Result(aPackage)) : Optional.empty();
+    }
+
+    private static boolean matchesPrefix(String aPackage, String prefix) {
+        if (!aPackage.startsWith(prefix)) {
+            return false;
+        }
+        int prefixLength = prefix.length();
+        if (aPackage.length() == prefixLength) {
+            return true;
+        }
+        return aPackage.charAt(prefixLength) == '.'
+                && isValidDotSeparatedIdentifiers(aPackage, prefixLength, aPackage.length());
+    }
+
+    private static boolean matchesSuffix(String aPackage, String suffix) {
+        if (!aPackage.endsWith(suffix)) {
+            return false;
+        }
+        int prefixLength = aPackage.length() - suffix.length();
+        if (prefixLength == 0) {
+            return true;
+        }
+        return aPackage.charAt(prefixLength - 1) == '.'
+                && isValidDotSeparatedIdentifiers(aPackage, 0, prefixLength);
+    }
+
+    private static boolean matchesInfix(String aPackage, String infix) {
+        int packageLength = aPackage.length();
+        int infixLength = infix.length();
+        int searchFrom = 0;
+        while (true) {
+            int index = aPackage.indexOf(infix, searchFrom);
+            if (index < 0) {
+                return false;
+            }
+            int endIndex = index + infixLength;
+            boolean validLeftBoundary = index == 0 || aPackage.charAt(index - 1) == '.';
+            boolean validRightBoundary = endIndex == packageLength || aPackage.charAt(endIndex) == '.';
+            if (validLeftBoundary && validRightBoundary) {
+                return isValidDotSeparatedIdentifiers(aPackage, 0, index)
+                        && isValidDotSeparatedIdentifiers(aPackage, endIndex, packageLength);
+            }
+            searchFrom = index + 1;
+        }
+    }
+
+    private static boolean matchesPrefixSuffix(String aPackage, String prefix, String suffix) {
+        int prefixLength = prefix.length();
+        int suffixLength = suffix.length();
+        int packageLength = aPackage.length();
+        if (packageLength < prefixLength + suffixLength
+                || !aPackage.startsWith(prefix)
+                || !aPackage.endsWith(suffix)) {
+            return false;
+        }
+        int middleEnd = packageLength - suffixLength;
+        if (prefixLength == middleEnd) {
+            return true;
+        }
+        return aPackage.charAt(prefixLength) == '.'
+                && aPackage.charAt(middleEnd - 1) == '.'
+                && isValidDotSeparatedIdentifiers(aPackage, prefixLength, middleEnd);
+    }
+
+    private static boolean isValidDotSeparatedIdentifiers(String aPackage, int start, int end) {
+        boolean previousWasDot = false;
+        int i = start;
+        while (i < end) {
+            char c = aPackage.charAt(i);
+            if (c == '.') {
+                if (previousWasDot) {
+                    return false;
+                }
+                previousWasDot = true;
+                i++;
+            } else {
+                int codePoint = Character.isHighSurrogate(c) && i + 1 < end ? aPackage.codePointAt(i) : c;
+                if (!Character.isJavaIdentifierPart(codePoint)) {
+                    return false;
+                }
+                previousWasDot = false;
+                i += Character.charCount(codePoint);
+            }
+        }
+        return true;
     }
 
     @Override
@@ -208,17 +365,33 @@ public final class PackageMatcher {
         return "\\" + outerOpeningChar + "[^" + outerClosingChar + "]*\\" + nestedOpeningChar;
     }
 
+    private enum MatchKind {
+        EXACT,
+        PREFIX,
+        SUFFIX,
+        INFIX,
+        PREFIX_SUFFIX,
+        REGEX
+    }
+
     @PublicAPI(usage = ACCESS)
     public static final class Result {
         private final Matcher matcher;
+        private final String matchedPackage;
 
         private Result(Matcher matcher) {
             this.matcher = matcher;
+            this.matchedPackage = null;
+        }
+
+        private Result(String matchedPackage) {
+            this.matcher = null;
+            this.matchedPackage = matchedPackage;
         }
 
         @PublicAPI(usage = ACCESS)
         public int getNumberOfGroups() {
-            return matcher.groupCount();
+            return matcher != null ? matcher.groupCount() : 0;
         }
 
         /**
@@ -228,7 +401,13 @@ public final class PackageMatcher {
          */
         @PublicAPI(usage = ACCESS)
         public String getGroup(int number) {
-            return matcher.group(number);
+            if (matcher != null) {
+                return matcher.group(number);
+            }
+            if (number == 0) {
+                return matchedPackage;
+            }
+            throw new IndexOutOfBoundsException("No group " + number);
         }
     }
 

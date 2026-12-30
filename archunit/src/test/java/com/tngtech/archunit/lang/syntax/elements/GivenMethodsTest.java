@@ -22,9 +22,11 @@ public class GivenMethodsTest {
     static Stream<Arguments> restricted_property_rule_starts() {
         return Stream.of(
                 arguments(described(methods().that().areFinal()), ImmutableSet.of(METHOD_A, METHOD_B)),
-                arguments(described(methods().that().areNotFinal()), ImmutableSet.of(METHOD_C, METHOD_D)),
+                arguments(described(methods().that().areNotFinal()), ImmutableSet.of(METHOD_C, METHOD_D, METHOD_E)),
                 arguments(described(methods().that().areStatic()), ImmutableSet.of(METHOD_B, METHOD_D)),
-                arguments(described(methods().that().areNotStatic()), ImmutableSet.of(METHOD_A, METHOD_C)),
+                arguments(described(methods().that().areNotStatic()), ImmutableSet.of(METHOD_A, METHOD_C, METHOD_E)),
+                arguments(described(methods().that().areAbstract()), ImmutableSet.of(METHOD_E)),
+                arguments(described(methods().that().areNotAbstract()), ImmutableSet.of(METHOD_A, METHOD_B, METHOD_C, METHOD_D)),
                 arguments(described(methods().that().areFinal().and().areStatic()), ImmutableSet.of(METHOD_B)),
                 arguments(described(methods().that().areFinal().or().areStatic()), ImmutableSet.of(METHOD_A, METHOD_B, METHOD_D))
         );
@@ -43,9 +45,10 @@ public class GivenMethodsTest {
     private static final String METHOD_B = "methodB(boolean)";
     private static final String METHOD_C = "methodC(char)";
     private static final String METHOD_D = "methodD()";
+    private static final String METHOD_E = "methodE()";
 
     @SuppressWarnings({"unused"})
-    private static class ClassWithVariousMembers {
+    private abstract static class ClassWithVariousMembers {
         public final void methodA(int[] array) {
         }
         protected static final void methodB(boolean flag) {
@@ -55,5 +58,6 @@ public class GivenMethodsTest {
         static int methodD() {
             return 0;
         }
+        abstract void methodE();
     }
 }

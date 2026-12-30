@@ -674,6 +674,54 @@ public class GivenClassesThatTest {
     }
 
     @Test
+    public void areAbstract_predicate() {
+        List<JavaClass> classes = filterResultOf(classes().that().areAbstract())
+                .on(AbstractList.class, ArrayList.class, List.class, String.class);
+
+        assertThatTypes(classes).matchInAnyOrder(AbstractList.class, List.class);
+    }
+
+    @Test
+    public void areNotAbstract_predicate() {
+        List<JavaClass> classes = filterResultOf(classes().that().areNotAbstract())
+                .on(AbstractList.class, ArrayList.class, List.class, String.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ArrayList.class, String.class);
+    }
+
+    @Test
+    public void areStatic_predicate() {
+        List<JavaClass> classes = filterResultOf(classes().that().areStatic())
+                .on(String.class, NestedClassWithSomeMoreClasses.StaticNestedClass.class, NestedClassWithSomeMoreClasses.InnerMemberClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(NestedClassWithSomeMoreClasses.StaticNestedClass.class);
+    }
+
+    @Test
+    public void areNotStatic_predicate() {
+        List<JavaClass> classes = filterResultOf(classes().that().areNotStatic())
+                .on(String.class, NestedClassWithSomeMoreClasses.StaticNestedClass.class, NestedClassWithSomeMoreClasses.InnerMemberClass.class);
+
+        assertThatTypes(classes).matchInAnyOrder(String.class, NestedClassWithSomeMoreClasses.InnerMemberClass.class);
+    }
+
+    @Test
+    public void areFinal_predicate() {
+        List<JavaClass> classes = filterResultOf(classes().that().areFinal())
+                .on(String.class, Integer.class, ArrayList.class, AbstractList.class);
+
+        assertThatTypes(classes).matchInAnyOrder(String.class, Integer.class);
+    }
+
+    @Test
+    public void areNotFinal_predicate() {
+        List<JavaClass> classes = filterResultOf(classes().that().areNotFinal())
+                .on(String.class, Integer.class, ArrayList.class, AbstractList.class);
+
+        assertThatTypes(classes).matchInAnyOrder(ArrayList.class, AbstractList.class);
+    }
+
+    @Test
     public void areEnums_predicate() {
         List<JavaClass> classes = filterResultOf(classes().that().areEnums())
                 .on(StandardCopyOption.class, StandardOpenOption.class, Collection.class, Integer.class);

@@ -109,6 +109,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.type;
 import static com.tngtech.archunit.core.domain.JavaCodeUnit.Functions.Get.GET_CALLS_OF_SELF;
 import static com.tngtech.archunit.core.domain.JavaConstructor.CONSTRUCTOR_NAME;
 import static com.tngtech.archunit.core.domain.JavaMember.Predicates.declaredIn;
+import static com.tngtech.archunit.core.domain.JavaModifier.ABSTRACT;
 import static com.tngtech.archunit.core.domain.JavaModifier.FINAL;
 import static com.tngtech.archunit.core.domain.JavaModifier.PRIVATE;
 import static com.tngtech.archunit.core.domain.JavaModifier.STATIC;
@@ -714,6 +715,16 @@ public final class ArchConditions {
     @PublicAPI(usage = ACCESS)
     public static <HAS_MODIFIERS extends HasModifiers & HasDescription & HasSourceCodeLocation> ArchCondition<HAS_MODIFIERS> notBeFinal() {
         return not(ArchConditions.<HAS_MODIFIERS>haveModifier(FINAL).as("be final"));
+    }
+
+    @PublicAPI(usage = ACCESS)
+    public static <HAS_MODIFIERS extends HasModifiers & HasDescription & HasSourceCodeLocation> ArchCondition<HAS_MODIFIERS> beAbstract() {
+        return ArchConditions.<HAS_MODIFIERS>haveModifier(ABSTRACT).as("be abstract");
+    }
+
+    @PublicAPI(usage = ACCESS)
+    public static <HAS_MODIFIERS extends HasModifiers & HasDescription & HasSourceCodeLocation> ArchCondition<HAS_MODIFIERS> notBeAbstract() {
+        return not(ArchConditions.<HAS_MODIFIERS>haveModifier(ABSTRACT).as("be abstract"));
     }
 
     /**

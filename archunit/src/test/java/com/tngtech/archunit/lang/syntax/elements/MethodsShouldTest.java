@@ -21,10 +21,12 @@ public class MethodsShouldTest {
 
     static Stream<Arguments> restricted_property_rule_ends() {
         return Stream.of(
-                arguments(methods().should().beFinal(), ImmutableSet.of(METHOD_C, METHOD_D)),
+                arguments(methods().should().beFinal(), ImmutableSet.of(METHOD_C, METHOD_D, METHOD_E)),
                 arguments(methods().should().notBeFinal(), ImmutableSet.of(METHOD_A, METHOD_B)),
-                arguments(methods().should().beStatic(), ImmutableSet.of(METHOD_A, METHOD_C)),
+                arguments(methods().should().beStatic(), ImmutableSet.of(METHOD_A, METHOD_C, METHOD_E)),
                 arguments(methods().should().notBeStatic(), ImmutableSet.of(METHOD_B, METHOD_D)),
+                arguments(methods().should().beAbstract(), ImmutableSet.of(METHOD_A, METHOD_B, METHOD_C, METHOD_D)),
+                arguments(methods().should().notBeAbstract(), ImmutableSet.of(METHOD_E)),
                 arguments(methods().should().notBeFinal().andShould().notBeStatic(), ImmutableSet.of(METHOD_A, METHOD_B, METHOD_D)),
                 arguments(methods().should().notBeFinal().orShould().notBeStatic(), ImmutableSet.of(METHOD_B))
         );
@@ -43,9 +45,10 @@ public class MethodsShouldTest {
     private static final String METHOD_B = "methodB(boolean)";
     private static final String METHOD_C = "methodC(char)";
     private static final String METHOD_D = "methodD()";
+    private static final String METHOD_E = "methodE()";
 
     @SuppressWarnings({"unused"})
-    private static class ClassWithVariousMembers {
+    private abstract static class ClassWithVariousMembers {
         public final void methodA(int[] array) {
         }
         protected static final void methodB(boolean flag) {
@@ -55,5 +58,6 @@ public class MethodsShouldTest {
         static int methodD() {
             return 0;
         }
+        abstract void methodE();
     }
 }

@@ -672,6 +672,54 @@ public class GivenMembersDeclaredInClassesThatTest {
     }
 
     @Test
+    public void areAbstract_predicate() {
+        List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areAbstract())
+                .on(AbstractList.class, ArrayList.class, List.class, String.class);
+
+        assertThatMembers(members).matchInAnyOrderMembersOf(AbstractList.class, List.class);
+    }
+
+    @Test
+    public void areNotAbstract_predicate() {
+        List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areNotAbstract())
+                .on(AbstractList.class, ArrayList.class, List.class, String.class);
+
+        assertThatMembers(members).matchInAnyOrderMembersOf(ArrayList.class, String.class);
+    }
+
+    @Test
+    public void areStatic_predicate() {
+        List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areStatic())
+                .on(String.class, NestedClassWithSomeMoreClasses.StaticNestedClass.class, NestedClassWithSomeMoreClasses.InnerMemberClass.class);
+
+        assertThatMembers(members).matchInAnyOrderMembersOf(NestedClassWithSomeMoreClasses.StaticNestedClass.class);
+    }
+
+    @Test
+    public void areNotStatic_predicate() {
+        List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areNotStatic())
+                .on(String.class, NestedClassWithSomeMoreClasses.StaticNestedClass.class, NestedClassWithSomeMoreClasses.InnerMemberClass.class);
+
+        assertThatMembers(members).matchInAnyOrderMembersOf(String.class, NestedClassWithSomeMoreClasses.InnerMemberClass.class);
+    }
+
+    @Test
+    public void areFinal_predicate() {
+        List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areFinal())
+                .on(String.class, ArrayList.class, AbstractList.class);
+
+        assertThatMembers(members).matchInAnyOrderMembersOf(String.class);
+    }
+
+    @Test
+    public void areNotFinal_predicate() {
+        List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areNotFinal())
+                .on(String.class, ArrayList.class, AbstractList.class);
+
+        assertThatMembers(members).matchInAnyOrderMembersOf(ArrayList.class, AbstractList.class);
+    }
+
+    @Test
     public void areEnums_predicate() {
         List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areEnums())
                 .on(StandardCopyOption.class, StandardOpenOption.class, Collection.class, Integer.class);
