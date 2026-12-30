@@ -43,6 +43,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.LOCAL_CLASSE
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.MEMBER_CLASSES;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.NESTED_CLASSES;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.RECORDS;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.SEALED;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.TOP_LEVEL_CLASSES;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameContaining;
@@ -310,6 +311,16 @@ public final class ClassesThatInternal<CONJUNCTION> implements ClassesThat<CONJU
     @Override
     public CONJUNCTION areNotRecords() {
         return givenWith(are(not(RECORDS)));
+    }
+
+    @Override
+    public CONJUNCTION areSealed() {
+        return givenWith(are(SEALED));
+    }
+
+    @Override
+    public CONJUNCTION areNotSealed() {
+        return givenWith(are(not(SEALED)));
     }
 
     @Override

@@ -1296,6 +1296,110 @@ public interface ClassesShould {
     ClassesShouldConjunction notBeRecords();
 
     /**
+     * Asserts that classes are sealed.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see JavaClass#isSealed()
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction beSealed();
+
+    /**
+     * Asserts that classes are not sealed.
+     *
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see JavaClass#isSealed()
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction notBeSealed();
+
+    /**
+     * Asserts that classes only permit subclasses matching the following predicate, i.e. that they are
+     * {@link JavaClass#isSealed() sealed} and all their {@link JavaClass#getPermittedSubclasses() permitted subclasses} match,
+     * or that they are final and thus permit no subclass at all.
+     * Classes that are neither sealed nor final violate this rule.<br>
+     * <br>E.g.
+     * <pre><code>
+     * {@link ArchRuleDefinition#classes() classes()}.{@link GivenClasses#that() that()}.{@link ClassesThat#areSealed() areSealed()}.{@link GivenClassesConjunction#should() should()}.{@link #onlyPermitSubclassesThat()}.{@link ClassesThat#areRecords() areRecords()}
+     * </code></pre>
+     *
+     * Note that only the subclasses explicitly permitted via {@code sealed ... permits ...} are evaluated,
+     * and only the direct ones. For details, see {@link ArchConditions#onlyPermitSubclassesThat(DescribedPredicate)}.
+     *
+     * @return A syntax element that allows choosing which classes may be permitted as subclasses
+     * @see #permitAnySubclassThat()
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesThat<ClassesShouldConjunction> onlyPermitSubclassesThat();
+
+    /**
+     * Asserts that classes only permit subclasses matching the given predicate, i.e. that they are
+     * {@link JavaClass#isSealed() sealed} and all their {@link JavaClass#getPermittedSubclasses() permitted subclasses} match,
+     * or that they are final and thus permit no subclass at all.
+     * Classes that are neither sealed nor final violate this rule.<br>
+     * <br>E.g.
+     * <pre><code>
+     * {@link ArchRuleDefinition#classes() classes()}.{@link GivenClasses#that() that()}.{@link ClassesThat#areSealed() areSealed()}.{@link GivenClassesConjunction#should() should()}.{@link #onlyPermitSubclassesThat(DescribedPredicate) onlyPermitSubclassesThat(myPredicate)}
+     * </code></pre>
+     *
+     * Note that only the subclasses explicitly permitted via {@code sealed ... permits ...} are evaluated,
+     * and only the direct ones. For details, see {@link ArchConditions#onlyPermitSubclassesThat(DescribedPredicate)}.
+     * <br><br>
+     * Note that many predefined {@link DescribedPredicate predicates} can be found within a subclass {@code Predicates} of the
+     * respective domain object or a common ancestor. For example, {@link DescribedPredicate predicates} targeting
+     * {@link JavaClass} can be found within {@link JavaClass.Predicates} or one of the respective ancestors like {@link HasName.Predicates}.
+     *
+     * @param predicate Determines which {@link JavaClass JavaClasses} may be permitted as subclasses
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #permitAnySubclassThat(DescribedPredicate)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction onlyPermitSubclassesThat(DescribedPredicate<? super JavaClass> predicate);
+
+    /**
+     * Asserts that classes permit at least one subclass matching the following predicate, i.e. that they are
+     * {@link JavaClass#isSealed() sealed} and any of their {@link JavaClass#getPermittedSubclasses() permitted subclasses} matches.
+     * Final classes permit no subclass and violate this rule, as do classes that are neither sealed nor final.<br>
+     * <br>E.g.
+     * <pre><code>
+     * {@link ArchRuleDefinition#classes() classes()}.{@link GivenClasses#that() that()}.{@link ClassesThat#areSealed() areSealed()}.{@link GivenClassesConjunction#should() should()}.{@link #permitAnySubclassThat()}.{@link ClassesThat#areRecords() areRecords()}
+     * </code></pre>
+     *
+     * Note that only the subclasses explicitly permitted via {@code sealed ... permits ...} are evaluated,
+     * and only the direct ones. Other subclasses are not considered, even if they are imported and match.
+     * For details, see {@link ArchConditions#permitAnySubclassThat(DescribedPredicate)}.
+     *
+     * @return A syntax element that allows choosing which classes should be among the permitted subclasses
+     * @see #onlyPermitSubclassesThat()
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesThat<ClassesShouldConjunction> permitAnySubclassThat();
+
+    /**
+     * Asserts that classes permit at least one subclass matching the given predicate, i.e. that they are
+     * {@link JavaClass#isSealed() sealed} and any of their {@link JavaClass#getPermittedSubclasses() permitted subclasses} matches.
+     * Final classes permit no subclass and violate this rule, as do classes that are neither sealed nor final.<br>
+     * <br>E.g.
+     * <pre><code>
+     * {@link ArchRuleDefinition#classes() classes()}.{@link GivenClasses#that() that()}.{@link ClassesThat#areSealed() areSealed()}.{@link GivenClassesConjunction#should() should()}.{@link #permitAnySubclassThat(DescribedPredicate) permitAnySubclassThat(myPredicate)}
+     * </code></pre>
+     *
+     * Note that only the subclasses explicitly permitted via {@code sealed ... permits ...} are evaluated,
+     * and only the direct ones. Other subclasses are not considered, even if they are imported and match.
+     * For details, see {@link ArchConditions#permitAnySubclassThat(DescribedPredicate)}.
+     * <br><br>
+     * Note that many predefined {@link DescribedPredicate predicates} can be found within a subclass {@code Predicates} of the
+     * respective domain object or a common ancestor. For example, {@link DescribedPredicate predicates} targeting
+     * {@link JavaClass} can be found within {@link JavaClass.Predicates} or one of the respective ancestors like {@link HasName.Predicates}.
+     *
+     * @param predicate Determines which {@link JavaClass JavaClasses} should be among the permitted subclasses
+     * @return A syntax element that can either be used as working rule, or to continue specifying a more complex rule
+     * @see #onlyPermitSubclassesThat(DescribedPredicate)
+     */
+    @PublicAPI(usage = ACCESS)
+    ClassesShouldConjunction permitAnySubclassThat(DescribedPredicate<? super JavaClass> predicate);
+
+    /**
      * Asserts that classes are abstract.
      * <br><br>
      * Note that this follows the class file format and {@link java.lang.reflect.Modifier#isAbstract(int) reflection},

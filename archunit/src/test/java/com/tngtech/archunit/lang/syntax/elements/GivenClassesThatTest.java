@@ -766,6 +766,18 @@ public class GivenClassesThatTest {
     }
 
     @Test
+    public void areSealed_predicate() {
+        // Tested in GivenClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        classes().that().areSealed();
+    }
+
+    @Test
+    public void areNotSealed_predicate() {
+        // Tested in GivenClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        classes().that().areNotSealed();
+    }
+
+    @Test
     public void areTopLevelClasses_predicate() {
         List<JavaClass> classes = filterResultOf(classes().that().areTopLevelClasses())
                 .on(List.class, Map.class, Map.Entry.class, NestedClassWithSomeMoreClasses.class,
