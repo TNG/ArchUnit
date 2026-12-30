@@ -176,12 +176,24 @@ public class ModulesTest {
         }
 
         private ArchModule.Identifier getIdentifierOfPackage(JavaPackage javaPackage) {
-            Optional<ArchModule.Identifier> identifierInCurrentPackage = javaPackage.getClasses().stream()
+            Optional<ArchModule.Identifier> identifierInCurrentPackage = identifierFromPackageInfo(javaPackage);
+            if (!identifierInCurrentPackage.isPresent()) {
+                identifierInCurrentPackage = identifierFromAnyClassIn(javaPackage);
+            }
+            return identifierInCurrentPackage.orElseGet(identifierInParentPackageOf(javaPackage));
+        }
+
+        private Optional<ArchModule.Identifier> identifierFromPackageInfo(JavaPackage javaPackage) {
+            return javaPackage.tryGetPackageInfo()
+                    .filter(packageInfo -> packageInfo.isAnnotatedWith(AppModule.class))
+                    .map(packageInfo -> ArchModule.Identifier.from(packageInfo.getAnnotationOfType(AppModule.class).name()));
+        }
+
+        private Optional<ArchModule.Identifier> identifierFromAnyClassIn(JavaPackage javaPackage) {
+            return javaPackage.getClasses().stream()
                     .filter(it -> it.isAnnotatedWith(AppModule.class))
                     .findFirst()
                     .map(annotatedClassInPackage -> ArchModule.Identifier.from(annotatedClassInPackage.getAnnotationOfType(AppModule.class).name()));
-
-            return identifierInCurrentPackage.orElseGet(identifierInParentPackageOf(javaPackage));
         }
 
         private Supplier<ArchModule.Identifier> identifierInParentPackageOf(JavaPackage javaPackage) {

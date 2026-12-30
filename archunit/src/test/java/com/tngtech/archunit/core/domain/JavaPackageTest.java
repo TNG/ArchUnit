@@ -439,6 +439,27 @@ public class JavaPackageTest {
     }
 
     @Test
+    public void package_info_is_not_part_of_the_packages_classes() {
+        JavaPackage annotatedPackage = importPackage("packageexamples.annotated");
+
+        assertThat(annotatedPackage.tryGetPackageInfo()).isPresent();
+        assertThatTypes(annotatedPackage.getClasses()).matchInAnyOrder(PackageLevelAnnotation.class);
+    }
+
+    @Test
+    public void package_info_is_not_part_of_the_package_trees_classes() {
+        JavaPackage examplePackage = importPackage("packageexamples");
+
+        assertThat(examplePackage.getPackage("annotated").tryGetPackageInfo()).isPresent();
+        assertThatTypes(examplePackage.getClassesInPackageTree()).matchInAnyOrder(
+                PackageLevelAnnotation.class,
+                First1.class, First2.class,
+                Second1.class, Second2.class, ClassDependingOnOtherSecondClass.class,
+                ClassDependingOnOtherSecondClass[].class, SecondSub1.class,
+                ThirdSub1.class, AnyClass.class);
+    }
+
+    @Test
     public void test_getAnnotations() {
         JavaPackage annotatedPackage = importPackage("packageexamples.annotated");
         JavaPackage nonAnnotatedPackage = importPackage("packageexamples");
