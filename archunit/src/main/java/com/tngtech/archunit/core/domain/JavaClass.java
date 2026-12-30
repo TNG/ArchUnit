@@ -2093,6 +2093,20 @@ public final class JavaClass
             }
         };
 
+        /**
+         * Matches sealed classes, i.e. classes or interfaces that declare permitted subclasses.
+         *
+         * @see JavaClass#isSealed()
+         * @see JavaClass#getPermittedSubclasses()
+         */
+        @PublicAPI(usage = ACCESS)
+        public static final DescribedPredicate<JavaClass> SEALED = new DescribedPredicate<JavaClass>("sealed") {
+            @Override
+            public boolean test(JavaClass input) {
+                return input.isSealed();
+            }
+        };
+
         @PublicAPI(usage = ACCESS)
         public static final DescribedPredicate<JavaClass> TOP_LEVEL_CLASSES = new DescribedPredicate<JavaClass>("top level classes") {
             @Override

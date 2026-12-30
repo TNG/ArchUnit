@@ -764,6 +764,18 @@ public class GivenMembersDeclaredInClassesThatTest {
     }
 
     @Test
+    public void areSealed_predicate() {
+        // Tested in GivenMembersDeclaredInClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        members().that().areDeclaredInClassesThat().areSealed();
+    }
+
+    @Test
+    public void areNotSealed_predicate() {
+        // Tested in GivenMembersDeclaredInClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        members().that().areDeclaredInClassesThat().areNotSealed();
+    }
+
+    @Test
     public void areTopLevelClasses_predicate() {
         List<JavaMember> members = filterResultOf(members().that().areDeclaredInClassesThat().areTopLevelClasses())
                 .on(String.class, NestedClassWithSomeMoreClasses.class, NestedClassWithSomeMoreClasses.StaticNestedClass.class,

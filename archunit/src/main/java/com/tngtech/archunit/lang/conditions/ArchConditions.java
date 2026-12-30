@@ -16,6 +16,7 @@
 package com.tngtech.archunit.lang.conditions;
 
 import java.lang.annotation.Annotation;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -62,6 +63,7 @@ import com.tngtech.archunit.core.domain.properties.HasSourceCodeLocation;
 import com.tngtech.archunit.core.domain.properties.HasThrowsClause;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchCondition.ConditionByPredicate;
+import com.tngtech.archunit.lang.ConditionEvent;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.conditions.ClassAccessesFieldCondition.ClassGetsFieldCondition;
@@ -97,6 +99,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.LOCAL_CLASSE
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.MEMBER_CLASSES;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.NESTED_CLASSES;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.RECORDS;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.SEALED;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.TOP_LEVEL_CLASSES;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableFrom;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
@@ -129,7 +132,9 @@ import static com.tngtech.archunit.core.domain.properties.HasParameterTypes.Pred
 import static com.tngtech.archunit.core.domain.properties.HasReturnType.Predicates.rawReturnType;
 import static com.tngtech.archunit.core.domain.properties.HasThrowsClause.Predicates.throwsClauseContainingType;
 import static com.tngtech.archunit.core.domain.properties.HasType.Predicates.rawType;
+import static com.tngtech.archunit.lang.ConditionEvent.createMessage;
 import static java.util.Arrays.asList;
+import static java.util.Collections.emptySet;
 
 /**
  * A collection of predefined {@link ArchCondition ArchConditions} that can be customized or joined together
@@ -1065,6 +1070,74 @@ public final class ArchConditions {
     }
 
     /**
+     * @return A condition matching sealed classes as defined in {@link JavaClass#isSealed()}
+     * @see #notBeSealed()
+     */
+    @PublicAPI(usage = ACCESS)
+    public static ArchCondition<JavaClass> beSealed() {
+        return be(SEALED).describeEventsBy((__, satisfied) -> (satisfied ? "is" : "is not") + " sealed");
+    }
+
+    /**
+     * @return negation of {@link #beSealed()}
+     */
+    @PublicAPI(usage = ACCESS)
+    public static ArchCondition<JavaClass> notBeSealed() {
+        return not(beSealed());
+    }
+
+    /**
+     * Creates a condition matching classes that only permit subclasses matching the given predicate.
+     * A class satisfies the condition if
+     * <ul>
+     *     <li>it is {@link JavaClass#isSealed() sealed} and all its {@link JavaClass#getPermittedSubclasses() permitted subclasses}
+     *     match the predicate, or</li>
+     *     <li>it is {@link JavaModifier#FINAL final}, i.e. it permits no subclass at all.</li>
+     * </ul>
+     * Any other class (neither sealed nor final, e.g. a regular class, an interface that is not sealed or a {@code non-sealed} class)
+     * violates the condition, because it permits arbitrary subclasses.
+     * <br><br>
+     * Note that only the subclasses explicitly permitted via {@code sealed ... permits ...} are evaluated, i.e. other subclasses
+     * that happen to be imported are not considered. Only the direct permitted subclasses are checked,
+     * permitted subclasses of those permitted subclasses are not.
+     * <br><br>
+     * Enums are handled the same way, according to their bytecode: an enum without constant bodies is final and thus satisfies
+     * the condition. An enum with constant bodies compiled for Java 17 or newer is sealed and permits the anonymous classes
+     * of its constant bodies, which are matched against the predicate. If such an enum was compiled for a Java version before 17,
+     * it is neither sealed nor final and violates the condition.
+     *
+     * @param predicate A predicate the permitted subclasses must match
+     * @return A condition matching classes that only permit subclasses matching the predicate
+     * @see #permitAnySubclassThat(DescribedPredicate)
+     */
+    @PublicAPI(usage = ACCESS)
+    public static ArchCondition<JavaClass> onlyPermitSubclassesThat(DescribedPredicate<? super JavaClass> predicate) {
+        return new PermittedSubclassesCondition("only permit subclasses that", predicate, PermittedSubclassesCondition.Quantifier.ALL);
+    }
+
+    /**
+     * Creates a condition matching classes that permit at least one subclass matching the given predicate.
+     * A class satisfies the condition if it is {@link JavaClass#isSealed() sealed}
+     * and any of its {@link JavaClass#getPermittedSubclasses() permitted subclasses} matches the predicate.
+     * {@link JavaModifier#FINAL Final} classes permit no subclass and thus violate the condition, as does any other class
+     * that is neither sealed nor final.
+     * <br><br>
+     * Note that only the subclasses explicitly permitted via {@code sealed ... permits ...} are evaluated, i.e. other subclasses
+     * that happen to be imported are not considered, even if they match the predicate. Only the direct permitted subclasses are checked,
+     * permitted subclasses of those permitted subclasses are not.
+     * <br><br>
+     * For enums, see {@link #onlyPermitSubclassesThat(DescribedPredicate)}.
+     *
+     * @param predicate A predicate at least one permitted subclass must match
+     * @return A condition matching classes that permit any subclass matching the predicate
+     * @see #onlyPermitSubclassesThat(DescribedPredicate)
+     */
+    @PublicAPI(usage = ACCESS)
+    public static ArchCondition<JavaClass> permitAnySubclassThat(DescribedPredicate<? super JavaClass> predicate) {
+        return new PermittedSubclassesCondition("permit any subclass that", predicate, PermittedSubclassesCondition.Quantifier.ANY);
+    }
+
+    /**
      * @return A condition matching classes that are top level classes (not nested classes)
      * as defined in {@link JavaClass#isTopLevelClass()}
      * @see #notBeTopLevelClasses()
@@ -1405,6 +1478,47 @@ public final class ArchConditions {
         @Override
         Collection<T> relevantAttributes(JavaClass javaClass) {
             return getHasModifiers.apply(javaClass);
+        }
+    }
+
+    private static class PermittedSubclassesCondition extends ArchCondition<JavaClass> {
+        private final DescribedPredicate<? super JavaClass> predicate;
+        private final Quantifier quantifier;
+
+        PermittedSubclassesCondition(String descriptionPrefix, DescribedPredicate<? super JavaClass> predicate, Quantifier quantifier) {
+            super(descriptionPrefix + " " + predicate.getDescription());
+            this.predicate = predicate;
+            this.quantifier = quantifier;
+        }
+
+        @Override
+        public void check(JavaClass javaClass, ConditionEvents events) {
+            if (!javaClass.isSealed() && !javaClass.getModifiers().contains(FINAL)) {
+                events.add(SimpleConditionEvent.violated(javaClass, createMessage(javaClass, "is neither sealed nor final")));
+                return;
+            }
+
+            Set<JavaClass> permittedSubclasses = javaClass.getPermittedSubclasses().orElse(emptySet());
+            if (permittedSubclasses.isEmpty()) {
+                String message = createMessage(javaClass, "permits no subclasses");
+                events.add(new SimpleConditionEvent(javaClass, quantifier == Quantifier.ALL, message));
+                return;
+            }
+
+            List<ConditionEvent> matching = new ArrayList<>();
+            List<ConditionEvent> notMatching = new ArrayList<>();
+            for (JavaClass permittedSubclass : permittedSubclasses) {
+                boolean matches = predicate.test(permittedSubclass);
+                String message = createMessage(javaClass, "permits subclass <" + permittedSubclass.getName() + ">");
+                (matches ? matching : notMatching).add(new SimpleConditionEvent(permittedSubclass, matches, message));
+            }
+            events.add(quantifier == Quantifier.ALL
+                    ? new ContainsOnlyCondition.OnlyConditionEvent(permittedSubclasses, matching, notMatching)
+                    : new ContainAnyCondition.AnyConditionEvent(permittedSubclasses, matching, notMatching));
+        }
+
+        enum Quantifier {
+            ALL, ANY
         }
     }
 

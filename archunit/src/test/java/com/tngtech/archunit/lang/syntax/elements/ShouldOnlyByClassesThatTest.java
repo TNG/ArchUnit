@@ -917,6 +917,18 @@ public class ShouldOnlyByClassesThatTest {
         classes().should().onlyBeAccessed().byClassesThat().areNotRecords();
     }
 
+    @Test
+    public void areSealed_predicate() {
+        // Tested in ShouldOnlyByClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        classes().should().onlyBeAccessed().byClassesThat().areSealed();
+    }
+
+    @Test
+    public void areNotSealed_predicate() {
+        // Tested in ShouldOnlyByClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        classes().should().onlyBeAccessed().byClassesThat().areNotSealed();
+    }
+
     @ParameterizedTest
     @MethodSource("should_only_be_by_rule_starts")
     void areTopLevelClasses_predicate(ClassesThat<ClassesShouldConjunction> classesShouldOnlyBeBy) {

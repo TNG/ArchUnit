@@ -913,6 +913,18 @@ public class ShouldClassesThatTest {
         noClasses().should().accessClassesThat().areNotRecords();
     }
 
+    @Test
+    public void areSealed_predicate() {
+        // Tested in ShouldClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        noClasses().should().accessClassesThat().areSealed();
+    }
+
+    @Test
+    public void areNotSealed_predicate() {
+        // Tested in ShouldClassesThatSealedTest, we'll satisfy the consistency test with this quick hack
+        noClasses().should().accessClassesThat().areNotSealed();
+    }
+
     @ParameterizedTest
     @MethodSource("no_classes_should_that_rule_starts")
     void areTopLevelClasses_predicate(ClassesThat<ClassesShouldConjunction> noClassesShouldThatRuleStart) {

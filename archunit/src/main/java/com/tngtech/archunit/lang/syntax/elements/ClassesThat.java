@@ -723,6 +723,24 @@ public interface ClassesThat<CONJUNCTION> {
     CONJUNCTION areNotRecords();
 
     /**
+     * Matches sealed classes, i.e. classes or interfaces that declare permitted subclasses.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see JavaClass#isSealed()
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areSealed();
+
+    /**
+     * Matches everything except sealed classes.
+     *
+     * @return A syntax conjunction element, which can be completed to form a full rule
+     * @see JavaClass#isSealed()
+     */
+    @PublicAPI(usage = ACCESS)
+    CONJUNCTION areNotSealed();
+
+    /**
      * Matches abstract classes.
      * <br><br>
      * Note that this follows the class file format and {@link java.lang.reflect.Modifier#isAbstract(int) reflection},

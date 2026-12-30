@@ -585,6 +585,36 @@ class ClassesShouldInternal extends ObjectsShouldInternal<JavaClass>
     }
 
     @Override
+    public ClassesShouldConjunction beSealed() {
+        return addCondition(ArchConditions.beSealed());
+    }
+
+    @Override
+    public ClassesShouldConjunction notBeSealed() {
+        return addCondition(ArchConditions.notBeSealed());
+    }
+
+    @Override
+    public ClassesThat<ClassesShouldConjunction> onlyPermitSubclassesThat() {
+        return new ClassesThatInternal<>(predicate -> addCondition(ArchConditions.onlyPermitSubclassesThat(predicate)));
+    }
+
+    @Override
+    public ClassesShouldConjunction onlyPermitSubclassesThat(DescribedPredicate<? super JavaClass> predicate) {
+        return addCondition(ArchConditions.onlyPermitSubclassesThat(predicate));
+    }
+
+    @Override
+    public ClassesThat<ClassesShouldConjunction> permitAnySubclassThat() {
+        return new ClassesThatInternal<>(predicate -> addCondition(ArchConditions.permitAnySubclassThat(predicate)));
+    }
+
+    @Override
+    public ClassesShouldConjunction permitAnySubclassThat(DescribedPredicate<? super JavaClass> predicate) {
+        return addCondition(ArchConditions.permitAnySubclassThat(predicate));
+    }
+
+    @Override
     public ClassesShouldConjunction beAbstract() {
         return addCondition(ArchConditions.beAbstract());
     }
